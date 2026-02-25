@@ -23,32 +23,28 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	errortype "fillmore-labs.com/errortype/analyzer"
+	"fillmore-labs.com/errortype/internal/settings"
 )
 
 func init() {
 	register.Plugin("errortype", New)
 }
 
-// New creates a new [Plugin] instance with the given [Settings].
+// New creates a new [Plugin] instance with the given [settings.FileConfig].
 func New(rawSettings any) (register.LinterPlugin, error) {
-	settings, err := register.DecodeSettings[Settings](rawSettings)
+	cfg, err := register.DecodeSettings[settings.FileConfig](rawSettings)
 	if err != nil {
 		return nil, err
 	}
 
-	options, err := settings.options()
-	if err != nil {
-		return nil, fmt.Errorf("settings: %w", err)
-	}
-
-	p := Plugin{options: options}
+	p := Plugin{config: cfg}
 
 	return p, nil
 }
 
 // Plugin is the errortype linter as a [register.LinterPlugin].
 type Plugin struct {
-	options []errortype.Option
+	config settings.FileConfig
 }
 
 // GetLoadMode returns the golangci load mode.
@@ -58,7 +54,7 @@ func (Plugin) GetLoadMode() string {
 
 // BuildAnalyzers returns the [analysis.Analyzer]s for an errortype run.
 func (p Plugin) BuildAnalyzers() ([]*analysis.Analyzer, error) {
-	e, err := errortype.New(p.options...)
+	e, err := errortype.New(&p.config)
 	if err != nil {
 		return nil, fmt.Errorf("settings: %w", err)
 	}

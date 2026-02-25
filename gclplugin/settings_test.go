@@ -86,14 +86,9 @@ func TestInvalidOverrides(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	r, err := New(rawSettings)
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	want := `invalid type name "a."`
 
-	if _, err := r.BuildAnalyzers(); err == nil || !strings.Contains(err.Error(), want) {
+	if _, err := New(rawSettings); err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("expected error with %q, got %v", want, err)
 	}
 }

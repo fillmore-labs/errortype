@@ -49,8 +49,8 @@ func (o *options) registerFlags(fs *flag.FlagSet) {
 type multiValues []string
 
 // String implements [flag.Value].
-func (m multiValues) String() string {
-	return strings.Join(m, ", ")
+func (m *multiValues) String() string {
+	return strings.Join(*m, ", ")
 }
 
 // Set implements [flag.Value].
@@ -67,8 +67,8 @@ func (m *multiValues) Set(s string) error {
 }
 
 // Get implements [flag.Getter].
-func (m multiValues) Get() any {
-	return []string(m)
+func (m *multiValues) Get() any {
+	return []string(*m)
 }
 
 // applyFlags overlays the command-line options onto every spec.

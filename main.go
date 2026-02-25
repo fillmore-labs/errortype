@@ -18,18 +18,41 @@ package main
 
 import (
 	"flag"
+	"fmt"
+	"os"
 
+	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/singlechecker"
 
 	errortype "fillmore-labs.com/errortype/analyzer"
+	"fillmore-labs.com/errortype/internal/settings"
 )
 
 func main() {
 	a := errortype.Analyzer
+
+	if cfgPath := resolveConfigFile(); cfgPath != "" {
+		et, err := newFromConfig(cfgPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "%s: %v\n", a.Name, err)
+			os.Exit(1)
+		}
+
+		a = et
+	}
 
 	if flag.Lookup("V") == nil {
 		flag.BoolFunc("V", "print version and exit", version)
 	}
 
 	singlechecker.Main(a)
+}
+
+func newFromConfig(cfgPath string) (*analysis.Analyzer, error) {
+	cfg, err := settings.ReadFileConfig(cfgPath)
+	if err != nil {
+		return nil, err
+	}
+
+	return errortype.New(cfg)
 }

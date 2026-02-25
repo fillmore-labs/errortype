@@ -167,9 +167,10 @@ linters:
           yaml: kebab
         use-field-name: true
         overrides:
-          - pkg: gclplugin
+          - pkg: internal/settings
             rules:
               json: kebab
+              yaml: kebab
     wsl_v5:
       disable:
         - assign

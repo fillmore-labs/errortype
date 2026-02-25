@@ -17,14 +17,16 @@
 package main
 
 import (
+	"crypto/sha256"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime/debug"
 )
 
 // version represents a [flag.BoolFunc] to print version information and exit the program.
-func version(string) error {
+func version(val string) error {
 	progname, err := os.Executable()
 	if err != nil {
 		return err
@@ -36,10 +38,67 @@ func version(string) error {
 		goVersion = info.GoVersion
 	}
 
-	fmt.Printf("%s version %s built with %s\n",
-		filepath.Base(progname), mainVersion, goVersion)
+	var cfgPath string
+	if val == "full" {
+		cfgPath = resolveConfigFile()
+	}
+
+	out, err := formatVersion(val, progname, mainVersion, goVersion, cfgPath)
+	if err != nil {
+		return err
+	}
+
+	fmt.Println(out)
 
 	os.Exit(0)
 
 	return nil
+}
+
+func formatVersion(val, progname, mainVersion, goVersion, cfgPath string) (string, error) {
+	if val != "full" {
+		return fmt.Sprintf("%s version %s built with %s", filepath.Base(progname), mainVersion, goVersion), nil
+	}
+
+	buildID, err := computeBuildID(progname, cfgPath)
+	if err != nil {
+		return "", err
+	}
+
+	return fmt.Sprintf("%s version %s built with %s buildID=%x", filepath.Base(progname), mainVersion, goVersion, buildID), nil
+}
+
+func computeBuildID(exePath, cfgPath string) ([]byte, error) {
+	h := sha256.New()
+
+	if err := hashFile(h, exePath); err != nil {
+		return nil, err
+	}
+
+	if cfgPath != "" {
+		if err := hashConfigFile(h, cfgPath); err != nil {
+			return nil, err
+		}
+	}
+
+	return h.Sum(nil), nil
+}
+
+func hashConfigFile(w io.Writer, cfgPath string) error {
+	_, _ = w.Write([]byte{0, 'c', 'o', 'n', 'f', 'i', 'g', 0})
+
+	return hashFile(w, cfgPath)
+}
+
+func hashFile(w io.Writer, path string) error {
+	f, err := os.Open(filepath.Clean(path))
+	if err != nil {
+		return err
+	}
+
+	defer f.Close()
+
+	_, err = io.Copy(w, f)
+
+	return err
 }

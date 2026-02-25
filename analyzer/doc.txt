@@ -16,8 +16,9 @@ It checks four categories of issues:
 
 For inconsistent error type usage, it automatically determines the correct usage
 for most error types. Ambiguous cases can be resolved through compile-time
-assertions (`var _ error = ...`) or an override file; see the -overrides and
--suggest flags.
+assertions (`var _ error = ...`), a `.errortype.yaml` configuration file
+(override with ERRORTYPE_CONFIG, or set ERRORTYPE_CONFIG="" to disable), or an
+override file; see the -overrides and -suggest flags.
 
 Use -recommended to enable the recommended opt-in checks during development, and -fix to apply
 automatic fixes for naming and legacy query findings.
@@ -43,3 +44,7 @@ To preview automatic naming fixes:
 To check errors across packages, using and suggesting overrides:
 
 	errortype -overrides=overrides.yaml -suggest=- ./...
+
+To analyze with an explicit configuration file (instead of auto-discovered `.errortype.yaml`):
+
+	ERRORTYPE_CONFIG=errortype.yaml errortype ./...

@@ -13,7 +13,7 @@ require (
 	github.com/samber/lo v1.53.0
 	github.com/stretchr/testify v1.12.1
 	github.com/zeebo/errs v1.4.0
-	golang.org/x/exp/errors v0.0.0-20261124000051-d6646c509b6d
+	golang.org/x/exp/errors v0.0.0-20261201141121-3a02d0e5bd21
 	golang.org/x/net v0.63.0
 	golang.org/x/xerrors v0.0.0-20240903120638-7835f813f4da
 	gotest.tools/v3 v3.5.2

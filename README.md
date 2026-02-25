@@ -1,10 +1,10 @@
 # errortype
 
 [![Go Reference](https://pkg.go.dev/badge/fillmore-labs.com/errortype.svg)](https://pkg.go.dev/fillmore-labs.com/errortype)
-[![Test](https://github.com/fillmore-labs/errortype/actions/workflows/test.yaml/badge.svg?branch=main)](https://github.com/fillmore-labs/errortype/actions/workflows/test.yaml?query=branch%3Amain)
+[![Test](https://github.com/fillmore-labs/errortype/actions/workflows/test.yaml/badge.svg?branch=dev)](https://github.com/fillmore-labs/errortype/actions/workflows/test.yaml?query=branch%3Adev)
 [![CodeQL](https://github.com/fillmore-labs/errortype/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/fillmore-labs/errortype/actions/workflows/github-code-scanning/codeql?query=branch%3Amain)
-[![Coverage](https://codecov.io/gh/fillmore-labs/errortype/branch/main/graph/badge.svg?token=MMLHL14ZP6)](https://codecov.io/gh/fillmore-labs/errortype)
-[![Codeberg CI](https://ci.codeberg.org/api/badges/15305/status.svg?branch=main)](https://ci.codeberg.org/repos/15305/branches/main)
+[![Coverage](https://codecov.io/gh/fillmore-labs/errortype/branch/dev/graph/badge.svg?token=MMLHL14ZP6)](https://codecov.io/gh/fillmore-labs/errortype)
+[![Codeberg CI](https://ci.codeberg.org/api/badges/15305/status.svg?branch=dev)](https://ci.codeberg.org/repos/15305/branches/dev)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://www.apache.org/licenses/LICENSE-2.0)
 
 `errortype` is a static analysis tool with four kinds of checks:
@@ -553,6 +553,36 @@ because a conversion tells `errortype` less than a `%w` operand.
 For types from dependencies, hiding the warning might be the only way. When the dependency leaves the form open,
 [declare it in your own package](#override-file).
 
+## Configuration File
+
+The standalone `errortype` CLI checks for `.errortype.yaml` in the current working directory and walks up parent
+directories until it reaches a `go.mod` file or `.git` boundary. Set `ERRORTYPE_CONFIG` to load a specific file
+(`ERRORTYPE_CONFIG=errortype.yaml errortype ./...`), or set `ERRORTYPE_CONFIG=""` to disable auto-discovery.
+
+```yaml
+---
+naming: true
+style-check: true
+overrides:
+  pointer:
+    - your.pkg/a.PointerOverrideError
+  value:
+    - your.pkg/a.ValueOverrideError
+  suppress:
+    - your.pkg/a.SuppressOverrideError
+wrappers:
+  is:
+    - your.pkg/errs.Is
+```
+
+All boolean check flags (`recommended`, `non-comparable`, `naming`, `legacy`, `receivers`, `style-check`,
+`strict-is-target`, `strict-is-method`, `unchecked-assert`, `check-unused`, `prefix-filter`, `generated`), inline
+`overrides`, and `wrappers` are supported. Unknown fields are rejected.
+
+Command-line flags always take precedence over `.errortype.yaml`, regardless of argument order. For CI, enable only the
+stable checks your repository already passes in `.errortype.yaml`; during local development you can layer exploratory
+checks on top with `errortype -recommended ./...` while still inheriting your `overrides` and `wrappers`.
+
 ## Override File
 
 > [!NOTE]
@@ -657,7 +687,7 @@ destination: .
 plugins:
   - module: fillmore-labs.com/errortype
     import: fillmore-labs.com/errortype/gclplugin
-    version: v0.0.12
+    version: v0.0.13
 ```
 
 Run `golangci-lint custom` to build a custom executable. Configure in `.golangci.yaml`:

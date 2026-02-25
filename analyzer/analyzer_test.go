@@ -26,6 +26,7 @@ import (
 	"golang.org/x/tools/go/analysis/analysistest"
 
 	. "fillmore-labs.com/errortype/analyzer"
+	"fillmore-labs.com/errortype/internal/settings"
 )
 
 func TestAnalyzer(t *testing.T) {
@@ -121,6 +122,65 @@ func TestAnalyzer(t *testing.T) {
 			analysistest.Run(t, testdata, a, tt.patterns...)
 		})
 	}
+}
+
+func TestFileConfig(t *testing.T) {
+	t.Parallel()
+
+	testdata, err := testDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	config := path.Join(testdata, "config.yaml")
+
+	t.Run("config baseline", func(t *testing.T) {
+		t.Parallel()
+
+		cfg, err := settings.ReadFileConfig(config)
+		if err != nil {
+			t.Fatalf("Can't read config: %v", err)
+		}
+
+		a, err := New(cfg)
+		if err != nil {
+			t.Fatalf("Can't build analyzer: %v", err)
+		}
+
+		analysistest.Run(t, testdata, a, "test/a")
+	})
+
+	t.Run("option overrides config", func(t *testing.T) {
+		t.Parallel()
+
+		cfg, err := settings.ReadFileConfig(config)
+		if err != nil {
+			t.Fatalf("Can't read config: %v", err)
+		}
+
+		a, err := New(cfg, WithNaming(false), WithStyleCheck(false))
+		if err != nil {
+			t.Fatalf("Can't build analyzer: %v", err)
+		}
+
+		if err := a.Flags.Set("naming", "true"); err != nil {
+			t.Fatalf("can't set naming: %v", err)
+		}
+
+		if err := a.Flags.Set("style-check", "true"); err != nil {
+			t.Fatalf("can't set style-check: %v", err)
+		}
+
+		analysistest.Run(t, testdata, a, "test/a")
+	})
+
+	t.Run("missing config returns error", func(t *testing.T) {
+		t.Parallel()
+
+		if _, err := settings.ReadFileConfig(path.Join(testdata, "does_not_exist.yaml")); err == nil {
+			t.Error("ReadFileConfig() on missing file expected error, got nil")
+		}
+	})
 }
 
 func TestAnalyzerFix(t *testing.T) {

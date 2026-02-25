@@ -14,17 +14,14 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package errorwrapper
+package wrappers
 
 import (
-	"context"
 	"flag"
-	"fmt"
 	"regexp"
 
 	"fillmore-labs.com/errortype/internal/detectwrappers/result"
 	"fillmore-labs.com/errortype/internal/detectwrappers/wrappers"
-	"fillmore-labs.com/errortype/internal/overrides"
 	"fillmore-labs.com/errortype/internal/qualname"
 )
 
@@ -46,25 +43,6 @@ func DefaultConfig() Config {
 
 // RegisterFlags binds the [Config] values to command line flag values.
 func (o *Config) RegisterFlags(*flag.FlagSet) {}
-
-// ReadOverrides reads wrapper function overrides from the specified file.
-// If fileName is empty, no action is taken.
-func (o *Config) ReadOverrides(fileName string) error {
-	if fileName == "" {
-		return nil
-	}
-
-	ctx := context.Background()
-
-	usageOverrides, err := overrides.ReadWrappersFile(ctx, fileName)
-	if err != nil {
-		return fmt.Errorf("can't read overrides file %s: %w", fileName, err)
-	}
-
-	o.AddWrappers(usageOverrides.Wrappers)
-
-	return nil
-}
 
 // AddWrappers merges the given overrides into the WrapperOverrides map.
 func (o *Config) AddWrappers(or map[result.WrapperType][]qualname.Func) {

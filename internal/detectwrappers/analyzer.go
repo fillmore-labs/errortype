@@ -19,13 +19,13 @@ package detectwrappers
 import (
 	"golang.org/x/tools/go/analysis"
 
-	"fillmore-labs.com/errortype/internal/settings/errorwrapper"
+	"fillmore-labs.com/errortype/internal/settings/wrappers"
 )
 
 // NewAnalyzer creates a detectwrappers *[analysis.NewAnalyzer].
 // It detects wrapper function to provide
 // this information to other analyzers in the toolchain.
-func NewAnalyzer(o *errorwrapper.Config) *analysis.Analyzer {
+func NewAnalyzer(o *wrappers.Config) *analysis.Analyzer {
 	a := &analysis.Analyzer{
 		Name:             "detectwrappers",
 		Doc:              "Determines how error types are used (pointer vs. value) for use by other analyzers.",

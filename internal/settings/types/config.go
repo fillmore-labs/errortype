@@ -14,18 +14,15 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package errortype
+package types
 
 import (
-	"context"
 	"flag"
-	"fmt"
 	"regexp"
 
 	"golang.org/x/tools/go/analysis"
 
 	"fillmore-labs.com/errortype/internal/detecttypes/result"
-	"fillmore-labs.com/errortype/internal/overrides"
 	"fillmore-labs.com/errortype/internal/qualname"
 )
 
@@ -52,25 +49,6 @@ func DefaultConfig() Config {
 // RegisterFlags binds the [Config] values to command line flag values.
 func (o *Config) RegisterFlags(fs *flag.FlagSet) {
 	fs.TextVar(&o.Heuristics, "heuristics", o.Heuristics, "list of `heuristics` used; values: \"var\", \"usage\", \"receivers\", \"off\" to disable")
-}
-
-// ReadOverrides reads error type usage overrides from the specified file.
-// If fileName is empty, no action is taken.
-func (o *Config) ReadOverrides(fileName string) error {
-	if fileName == "" {
-		return nil
-	}
-
-	ctx := context.Background()
-
-	usageOverrides, err := overrides.ReadTypesFile(ctx, fileName)
-	if err != nil {
-		return fmt.Errorf("can't read overrides file %s: %w", fileName, err)
-	}
-
-	o.AddOverrides(usageOverrides.Types)
-
-	return nil
 }
 
 // AddOverrides merges the given overrides into the UsageOverrides map.

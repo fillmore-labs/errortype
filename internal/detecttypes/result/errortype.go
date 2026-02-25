@@ -16,26 +16,89 @@
 
 package result
 
+import (
+	"fmt"
+	"strconv"
+)
+
 // ErrorType represents a detected usage type of an error.
 type ErrorType uint8
 
 // Constants defining the possible usages of an error type.
-//
-//go:generate go tool bitmask -type ErrorType
 const (
-	Pointer      ErrorType = 1 << iota       // pointer
-	Value                                    // value
-	Undecided    ErrorType = 0               // undecided
-	Suppress               = Pointer | Value // suppress
+	Pointer ErrorType = 1 << iota
+	Value
+	Undecided    ErrorType = 0
+	Suppress               = Pointer | Value
 	ExpectedMask ErrorType = 0b11
 )
+
+var errorTypes = [...]string{
+	Undecided: "undecided",
+	Pointer:   "pointer",
+	Value:     "value",
+	Suppress:  "suppress",
+}
+
+func (e ErrorType) String() string {
+	if int(e) >= len(errorTypes) {
+		return "ErrorType(" + strconv.FormatInt(int64(e), 10) + ")"
+	}
+
+	return errorTypes[e]
+}
+
+// configurableTypes are the error types that can be configured as explicit overrides.
+var configurableTypes = [...]ErrorType{Pointer, Value, Suppress}
+
+// UnmarshalText implements [encoding.TextUnmarshaler].
+//
+// It accepts only override kinds that can be configured: "pointer", "value" and "suppress".
+func (e *ErrorType) UnmarshalText(text []byte) error {
+	s := string(text)
+
+	for _, t := range configurableTypes {
+		if s != errorTypes[t] {
+			continue
+		}
+
+		*e = t
+
+		return nil
+	}
+
+	return fmt.Errorf(`unknown override kind %q, expected "pointer", "value" or "suppress"`, s)
+}
+
+// MarshalText implements [encoding.TextMarshaler].
+func (e ErrorType) MarshalText() ([]byte, error) {
+	return e.AppendText(nil)
+}
+
+// AppendText implements [encoding.TextAppender].
+func (e ErrorType) AppendText(buf []byte) ([]byte, error) {
+	if e == Undecided || int(e) >= len(errorTypes) {
+		return nil, SerializationError(e)
+	}
+
+	buf = append(buf, errorTypes[e]...)
+
+	return buf, nil
+}
+
+// SerializationError indicates that an ErrorType cannot be serialized to text.
+type SerializationError ErrorType
+
+func (e SerializationError) Error() string {
+	return "cannot serialize " + ErrorType(e).String()
+}
 
 // AFact makes *ErrorType satisfy the [analysis.Fact] interface.
 // [analysis.Fact]s must be pointers to be exported as a fact.
 func (*ErrorType) AFact() {}
 
 // Fact returns an [analysis.Fact], avoiding allocation.
-func (i ErrorType) Fact() *ErrorType { return &typeFacts[i] }
+func (e ErrorType) Fact() *ErrorType { return &typeFacts[e] }
 
 // typeFacts is an array that avoids allocating facts.
 var typeFacts = [...]ErrorType{Undecided, Pointer, Value, Suppress}

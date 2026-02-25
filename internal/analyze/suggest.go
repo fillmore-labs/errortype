@@ -21,31 +21,56 @@ import (
 	"runtime/trace"
 	"slices"
 
+	"fillmore-labs.com/errortype/internal/analyze/usage"
 	"fillmore-labs.com/errortype/internal/detecttypes/result"
-	"fillmore-labs.com/errortype/internal/overrides"
 	"fillmore-labs.com/errortype/internal/qualname"
+	"fillmore-labs.com/errortype/internal/settings"
 )
 
-// Suggestions generates a map of type names based on their determined usage.
-func (p Pass) Suggestions(ctx context.Context) overrides.Types {
+// Suggestions generates suggested overrides and inconsistent error types based on observed usage.
+func (p Pass) Suggestions(ctx context.Context) settings.Spec {
 	defer trace.StartRegion(ctx, "suggestions").End()
 
-	suggestions := overrides.Types{
-		Types: make(map[result.ErrorType][]qualname.Type),
+	var pointer, value, inconsistent []qualname.Type
+
+	for tn, u := range p.ErrorUsage {
+		switch u & usage.ObservedMask {
+		case usage.PointerObserved:
+			if u&usage.ExpectedMask != usage.PointerExpected {
+				pointer = append(pointer, qualname.NewType(tn))
+			}
+
+		case usage.ValueObserved:
+			if u&usage.ExpectedMask != usage.ValueExpected {
+				value = append(value, qualname.NewType(tn))
+			}
+
+		case usage.PointerObserved | usage.ValueObserved:
+			if u&usage.ExpectedMask != usage.SuppressExpected {
+				inconsistent = append(inconsistent, qualname.NewType(tn))
+			}
+		}
 	}
 
-	for tn, usage := range p.ErrorUsage {
-		typ := usage.DeterminedType()
-		if typ == result.Undecided {
-			continue
+	var overrides map[result.ErrorType][]qualname.Type
+	if len(pointer) > 0 || len(value) > 0 {
+		overrides = make(map[result.ErrorType][]qualname.Type, 2)
+
+		if len(pointer) > 0 {
+			slices.SortFunc(pointer, qualname.Type.Compare)
+			overrides[result.Pointer] = pointer
 		}
 
-		suggestions.Types[typ] = append(suggestions.Types[typ], qualname.NewType(tn))
+		if len(value) > 0 {
+			slices.SortFunc(value, qualname.Type.Compare)
+			overrides[result.Value] = value
+		}
 	}
 
-	for _, s := range suggestions.Types {
-		slices.SortFunc(s, qualname.Type.Compare)
-	}
+	slices.SortFunc(inconsistent, qualname.Type.Compare)
 
-	return suggestions
+	return settings.Spec{
+		Overrides:    overrides,
+		Inconsistent: inconsistent,
+	}
 }

@@ -18,6 +18,8 @@ package main
 
 import (
 	"flag"
+	"fmt"
+	"os"
 
 	"golang.org/x/tools/go/analysis/singlechecker"
 
@@ -26,6 +28,16 @@ import (
 
 func main() {
 	a := errortype.Analyzer
+
+	if cfgPath := resolveConfigFile(); cfgPath != "" {
+		et, err := errortype.New(errortype.WithOverrideFile(cfgPath))
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "%s: %v\n", a.Name, err)
+			os.Exit(1)
+		}
+
+		a = et
+	}
 
 	if flag.Lookup("V") == nil {
 		flag.BoolFunc("V", "print version and exit", version)

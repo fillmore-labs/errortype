@@ -23,14 +23,14 @@ import (
 
 	"fillmore-labs.com/errortype/internal/detecttypes/result"
 	"fillmore-labs.com/errortype/internal/detectwrappers"
-	"fillmore-labs.com/errortype/internal/settings/errortype"
-	"fillmore-labs.com/errortype/internal/settings/errorwrapper"
+	"fillmore-labs.com/errortype/internal/settings/types"
+	"fillmore-labs.com/errortype/internal/settings/wrappers"
 )
 
 // NewAnalyzer creates a detecttypes *[analysis.NewAnalyzer] to determine how error types are used (pointer vs. value).
-func NewAnalyzer(o *errortype.Config) *analysis.Analyzer {
+func NewAnalyzer(o *types.Config) *analysis.Analyzer {
 	if o.WrapperAnalyzer == nil {
-		ow := errorwrapper.DefaultConfig()
+		ow := wrappers.DefaultConfig()
 
 		o.WrapperAnalyzer = detectwrappers.NewAnalyzer(&ow)
 	}

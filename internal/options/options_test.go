@@ -127,11 +127,11 @@ func TestJoin_LogValue(t *testing.T) {
 
 // Run with `go test -benchmem -bench=BenchmarkPlainOpts ./internal/options`.
 func BenchmarkPlainOpts(b *testing.B) {
-	config := new(Config)
+	cfg := new(Config)
 
 	for opts := []countOpt{1, 2}; b.Loop(); {
 		joined := options.Join(opts)
-		_ = joined.Apply(config)
+		_ = joined.Apply(cfg)
 	}
 }
 
@@ -140,7 +140,7 @@ type Config struct {
 }
 
 type Option interface {
-	Apply(opts *Config) error
+	Apply(cfg *Config) error
 	LogAttr() slog.Attr
 	internal()
 }
@@ -153,7 +153,7 @@ func (wrapped) internal() {}
 
 type countOpt int
 
-func (c countOpt) Apply(opts *Config) error { opts.Count += int(c); return nil }
+func (c countOpt) Apply(cfg *Config) error { cfg.Count += int(c); return nil }
 
 func (c countOpt) LogAttr() slog.Attr { return slog.Int("count", int(c)) }
 

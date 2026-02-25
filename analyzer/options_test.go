@@ -74,6 +74,11 @@ func TestLogValue(t *testing.T) {
 			expected: `"wrappers":{"is":"a.IsError"}`,
 		},
 		{
+			name:     "WithConfig",
+			option:   WithConfig(strings.NewReader("naming: true\noverrides:\n  value:\n    - a.ValueError\n")),
+			expected: `"config":{"naming":true,"overrides":{"value":"a.ValueError"}}`,
+		},
+		{
 			name: "Options",
 			option: Join(
 				WithTrace(regexp.MustCompile(".")),
@@ -132,6 +137,11 @@ func TestInvalidNames(t *testing.T) {
 			name:   "wrapper function",
 			option: WithWrappers(map[string][]string{"is": {"(a.Checker"}}),
 			want:   "invalid function name",
+		},
+		{
+			name:   "config unknown field",
+			option: WithConfig(strings.NewReader("unknown: true\n")),
+			want:   "unknown field",
 		},
 	}
 

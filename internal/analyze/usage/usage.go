@@ -16,8 +16,6 @@
 
 package usage
 
-import "fillmore-labs.com/errortype/internal/detecttypes/result"
-
 // Usage represents the expected and observed usage of an error type.
 //
 //go:generate go tool bitmask -type Usage
@@ -46,28 +44,3 @@ const (
 	// ObservedMask selects the ...Observed usages.
 	ObservedMask = PointerObserved | ValueObserved
 )
-
-// DeterminedType analyzes the usage pattern of the Usage value and determines
-// if there is an observed usage type (consistent pointer, consistent value, or mixed)
-// that differs from the expected analysis type.
-func (u Usage) DeterminedType() result.ErrorType {
-	// Do we have a consistent use that is different from the detected type?
-	switch u & ObservedMask {
-	case PointerObserved:
-		if u&ExpectedMask != PointerExpected {
-			return result.Pointer
-		}
-
-	case ValueObserved:
-		if u&ExpectedMask != ValueExpected {
-			return result.Value
-		}
-
-	case PointerObserved | ValueObserved:
-		if u&ExpectedMask != SuppressExpected {
-			return result.Suppress
-		}
-	}
-
-	return result.Undecided
-}

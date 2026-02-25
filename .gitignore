@@ -14,12 +14,12 @@
 !/.forgejo/
 !/.github/
 !/.woodpecker/
-/cover.out
-/trace.out
-/test.xml
-/errortype
 /bazel-*
 /bin/
-/out/
 /dist/
 /examples/
+/out/
+/cover.out
+/errortype
+/test.xml
+/trace.out

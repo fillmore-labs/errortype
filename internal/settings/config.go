@@ -23,17 +23,16 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
-	"fillmore-labs.com/errortype/internal/settings/errortype"
-	"fillmore-labs.com/errortype/internal/settings/errorwrapper"
+	"fillmore-labs.com/errortype/internal/settings/types"
+	"fillmore-labs.com/errortype/internal/settings/wrappers"
 )
 
 // Config provides configurations for analysis passes, including type detection and AST-related behavior customization.
 type Config struct {
-	WrapperConfig errorwrapper.Config
-	TypeConfig    errortype.Config
+	TypeConfig    types.Config
+	WrapperConfig wrappers.Config
 
-	TypeAnalyzer *analysis.Analyzer
-
+	TypeAnalyzer    *analysis.Analyzer
 	WrapperAnalyzer *analysis.Analyzer
 
 	// Suggest appends suggestions to a file
@@ -43,7 +42,7 @@ type Config struct {
 }
 
 // RegisterFlags binds the [analyze.RunOptions] values to command line flag values.
-func (o *Config) RegisterFlags(fs *flag.FlagSet) {
+func (c *Config) RegisterFlags(fs *flag.FlagSet) {
 	for _, flag := range [...]struct {
 		usage string
 		mask  Options
@@ -61,35 +60,36 @@ func (o *Config) RegisterFlags(fs *flag.FlagSet) {
 		{usage: `restrict variable analysis to variables named like errors ("err…", "…Err" or exported "Err…")`, mask: OptionPrefixFilter},
 	} {
 		usage, mask := flag.usage, flag.mask
-		fs.Var(o.Options.BoolFlag(mask), mask.String(), usage)
+		fs.Var(c.Options.BoolFlag(mask), mask.String(), usage)
 	}
 
-	fs.BoolFunc("recommended", "enable the recommended checks: "+RecommendedOptions.String(), o.Options.Recommended)
+	fs.BoolFunc("recommended", "enable the recommended checks: "+RecommendedOptions.String(), c.Options.Recommended)
 
-	fs.StringVar(&o.Suggest, "suggest", o.Suggest, "append suggestions to this `file`, \"-\" for standard output")
+	fs.StringVar(&c.Suggest, "suggest", c.Suggest, "append suggestions to this `file`, \"-\" for standard output")
 
-	fs.Func("overrides", "read error type overrides from this `file`", o.ReadOverrides)
-	fs.Func("tracetypes", "information of error type detection in packages matching this `regex`", o.SetTrace)
+	fs.Func("overrides", "read error type overrides from this `file`", c.ReadSpec)
+	fs.Func("tracetypes", "information of error type detection in packages matching this `regex`", c.SetTrace)
 
-	o.TypeConfig.RegisterFlags(fs)
-	o.WrapperConfig.RegisterFlags(fs)
+	c.TypeConfig.RegisterFlags(fs)
+	c.WrapperConfig.RegisterFlags(fs)
 }
 
-// ReadOverrides reads error type and wrapper usage overrides from the specified file.
-// If fileName is empty, no action is taken.
-func (o *Config) ReadOverrides(fileName string) error {
-	if err := o.TypeConfig.ReadOverrides(fileName); err != nil {
+// ReadSpec reads configuration options, error type overrides, and wrapper usage overrides
+// from the specified file. If fileName is empty, no action is taken.
+func (c *Config) ReadSpec(fileName string) error {
+	spec, err := ReadSpec(fileName)
+	if err != nil {
 		return err
 	}
 
-	return o.WrapperConfig.ReadOverrides(fileName)
+	return spec.Apply(c)
 }
 
 // SetTrace sets the Trace field to a compiled regular expression based on the provided regex string.
-func (o *Config) SetTrace(regex string) error {
+func (c *Config) SetTrace(regex string) error {
 	if regex == "" {
-		o.WrapperConfig.Trace = nil
-		o.TypeConfig.Trace = nil
+		c.WrapperConfig.Trace = nil
+		c.TypeConfig.Trace = nil
 
 		return nil
 	}
@@ -99,8 +99,8 @@ func (o *Config) SetTrace(regex string) error {
 		return err
 	}
 
-	o.WrapperConfig.Trace = re
-	o.TypeConfig.Trace = re
+	c.WrapperConfig.Trace = re
+	c.TypeConfig.Trace = re
 
 	return nil
 }
@@ -110,7 +110,7 @@ func DefaultConfig() *Config {
 	return &Config{ // Default options
 		Suggest:       "",
 		Options:       DefaultOptions,
-		TypeConfig:    errortype.DefaultConfig(),
-		WrapperConfig: errorwrapper.DefaultConfig(),
+		TypeConfig:    types.DefaultConfig(),
+		WrapperConfig: wrappers.DefaultConfig(),
 	}
 }

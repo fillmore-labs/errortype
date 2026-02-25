@@ -1,0 +1,29 @@
+---
+recommended: true
+non-comparable: true
+naming: true
+legacy: true
+receivers: false
+style-check: true
+strict-is-target: true
+strict-is-method: true
+unchecked-assert: true
+check-unused: false
+prefix-filter: false
+generated: false
+overrides:
+  pointer:
+    - example.com/a.PointerError
+  value:
+    - example.com/a.ValueError
+  suppress:
+    - example.com/a.SuppressError
+wrappers:
+  is:
+    - example.com/a.Is
+  as:
+    - (example.com/a.Suite).As
+  astype:
+    - example.com/a.AsType
+  errorf:
+    - example.com/a.Errorf

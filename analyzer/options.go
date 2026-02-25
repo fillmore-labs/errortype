@@ -19,6 +19,7 @@ package analyzer
 import (
 	"encoding"
 	"fmt"
+	"io"
 	"log/slog"
 	"maps"
 	"regexp"
@@ -31,7 +32,7 @@ import (
 
 // Option configures specific behavior of a [New] errortype [analysis.Analyzer].
 type Option interface {
-	Apply(opts *settings.Config) error
+	Apply(cfg *settings.Config) error
 	LogAttr() slog.Attr
 }
 
@@ -108,9 +109,26 @@ func WithRecommended(value bool) Option {
 	return recommendedOption{value: value}
 }
 
-// WithOverrideFile returns an [Option] that configures usage overrides by reading types from the specified file.
+// WithOverrideFile returns an [Option] that configures the analyzer by reading YAML settings
+// (options, type overrides, and wrapper declarations) from the specified file (see also [WithConfig]).
 func WithOverrideFile(file string) Option {
-	return overrideFileOption{file: file}
+	var opt configOption
+	opt.spec, opt.err = settings.ReadSpec(file)
+
+	return opt
+}
+
+// WithConfig returns an [Option] that configures the analyzer by decoding YAML settings
+// (options, type overrides, and wrapper declarations) from r.
+//
+// Decoding occurs when WithConfig is called, so r may be closed immediately afterward
+// and the returned [Option] may be reused across multiple [New] calls. Any decoding
+// error is returned by [New].
+func WithConfig(r io.Reader) Option {
+	var opt configOption
+	opt.err = opt.spec.Decode(r)
+
+	return opt
 }
 
 type analyzeOption struct {
@@ -118,8 +136,8 @@ type analyzeOption struct {
 	value bool
 }
 
-func (o analyzeOption) Apply(opts *settings.Config) error {
-	opts.Options.Set(o.mask, o.value)
+func (o analyzeOption) Apply(cfg *settings.Config) error {
+	cfg.Options.Set(o.mask, o.value)
 	return nil
 }
 
@@ -131,9 +149,9 @@ type recommendedOption struct {
 	value bool
 }
 
-func (o recommendedOption) Apply(opts *settings.Config) error {
+func (o recommendedOption) Apply(cfg *settings.Config) error {
 	if o.value {
-		opts.Options.Set(settings.RecommendedOptions, true)
+		cfg.Options.Set(settings.RecommendedOptions, true)
 	}
 
 	return nil
@@ -143,16 +161,25 @@ func (o recommendedOption) LogAttr() slog.Attr {
 	return slog.Bool("recommended", o.value)
 }
 
-type overrideFileOption struct {
-	file string
+type configOption struct {
+	spec settings.Spec
+	err  error
 }
 
-func (o overrideFileOption) Apply(opts *settings.Config) error {
-	return opts.ReadOverrides(o.file)
+func (o configOption) Apply(cfg *settings.Config) error {
+	if o.err != nil {
+		return fmt.Errorf("read config: %w", o.err)
+	}
+
+	return o.spec.Apply(cfg)
 }
 
-func (o overrideFileOption) LogAttr() slog.Attr {
-	return slog.Any("override-file", o.file)
+func (o configOption) LogAttr() slog.Attr {
+	if o.err != nil {
+		return slog.Any("config", o.err)
+	}
+
+	return o.spec.LogAttr()
 }
 
 // WithTrace is an [Option] to configure result output.
@@ -160,9 +187,9 @@ func WithTrace(trace *regexp.Regexp) Option { return traceOption{trace: trace} }
 
 type traceOption struct{ trace *regexp.Regexp }
 
-func (o traceOption) Apply(opts *settings.Config) error {
-	opts.TypeConfig.Trace = o.trace
-	opts.WrapperConfig.Trace = o.trace
+func (o traceOption) Apply(cfg *settings.Config) error {
+	cfg.TypeConfig.Trace = o.trace
+	cfg.WrapperConfig.Trace = o.trace
 
 	return nil
 }

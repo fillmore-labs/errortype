@@ -25,7 +25,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"fillmore-labs.com/errortype/internal/detectwrappers/result"
-	"fillmore-labs.com/errortype/internal/settings/errortype"
+	"fillmore-labs.com/errortype/internal/settings/types"
 	"fillmore-labs.com/errortype/internal/typeutil"
 )
 
@@ -37,7 +37,7 @@ import (
 //
 // It then exports the determined properties as facts for downstream packages and
 // returns a result containing all relevant properties for the current analysis pass.
-func Run(pass *analysis.Pass, o *errortype.Config) (any, error) {
+func Run(pass *analysis.Pass, o *types.Config) (any, error) {
 	ctx := context.Background()
 
 	ctx, task := trace.NewTask(ctx, "detecttypes")
@@ -56,14 +56,14 @@ func Run(pass *analysis.Pass, o *errortype.Config) (any, error) {
 	p.processTypeDecls(ctx)
 
 	// Process variable declarations, including local tie-breakers and source directives.
-	local := p.processVarDecls(ctx, eTypes, o.Heuristics.Has(errortype.HeuristicVar))
+	local := p.processVarDecls(ctx, eTypes, o.Heuristics.Has(types.HeuristicVar))
 
 	// Calculate overrides and log impossible ones.
 	if len(o.UsageOverrides) > 0 {
 		p.processOverrides(o.UsageOverrides, local)
 	}
 
-	if o.Heuristics.Has(errortype.HeuristicUsage) && p.ErrorTypes.HasUndeterminedErrors() {
+	if o.Heuristics.Has(types.HeuristicUsage) && p.ErrorTypes.HasUndeterminedErrors() {
 		wr, ok := pass.ResultOf[o.WrapperAnalyzer].(result.Result)
 		if !ok {
 			return nil, fmt.Errorf("result of %s missing", o.WrapperAnalyzer.Name)
@@ -73,7 +73,7 @@ func Run(pass *analysis.Pass, o *errortype.Config) (any, error) {
 		p.processUsage(ctx, wr.ErrorFuncs)
 	}
 
-	if o.Heuristics.Has(errortype.HeuristicReceivers) && p.ErrorTypes.HasUndeterminedErrors() {
+	if o.Heuristics.Has(types.HeuristicReceivers) && p.ErrorTypes.HasUndeterminedErrors() {
 		// Last resort.
 		p.processReceivers(ctx)
 	}
@@ -91,6 +91,6 @@ func Run(pass *analysis.Pass, o *errortype.Config) (any, error) {
 	return p.createResult(ctx, eTypes, local), nil
 }
 
-func isDebug(pass *analysis.Pass, o *errortype.Config) bool {
+func isDebug(pass *analysis.Pass, o *types.Config) bool {
 	return o.Trace != nil && o.Trace.MatchString(pass.Pkg.Path())
 }

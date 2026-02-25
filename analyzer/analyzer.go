@@ -30,18 +30,18 @@ import (
 // for integrating the analyzer into other tools. For command-line use, the
 // pre-configured [Analyzer] variable is typically sufficient.
 func New(opts ...Option) (*analysis.Analyzer, error) {
-	o := settings.DefaultConfig()
-	if err := Join(opts...).Apply(o); err != nil {
+	cfg := settings.DefaultConfig()
+	if err := Join(opts...).Apply(cfg); err != nil {
 		return nil, err
 	}
 
-	o.WrapperAnalyzer = detectwrappers.NewAnalyzer(&o.WrapperConfig)
+	cfg.WrapperAnalyzer = detectwrappers.NewAnalyzer(&cfg.WrapperConfig)
 
-	o.TypeConfig.WrapperAnalyzer = o.WrapperAnalyzer
+	cfg.TypeConfig.WrapperAnalyzer = cfg.WrapperAnalyzer
 
-	o.TypeAnalyzer = detecttypes.NewAnalyzer(&o.TypeConfig)
+	cfg.TypeAnalyzer = detecttypes.NewAnalyzer(&cfg.TypeConfig)
 
-	a := run.NewAnalyzer(o, doc)
+	a := run.NewAnalyzer(cfg, doc)
 
 	return a, nil
 }

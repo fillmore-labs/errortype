@@ -17,6 +17,7 @@
 package wrappers
 
 import (
+	"cmp"
 	"go/types"
 
 	"fillmore-labs.com/errortype/internal/detectwrappers/result"
@@ -37,6 +38,15 @@ func LookupSeeds(pkg *types.Package) result.ErrorFuncs {
 type ExplicitWrapper struct {
 	qualname.LocalFunc
 	Type result.WrapperType
+}
+
+// Compare compares two [ExplicitWrapper] instances by Type, then lexicographically by [qualname.LocalFunc].
+func (e ExplicitWrapper) Compare(o ExplicitWrapper) int {
+	if c := cmp.Compare(e.Type, o.Type); c != 0 {
+		return c
+	}
+
+	return e.LocalFunc.Compare(o.LocalFunc)
 }
 
 // _seeds are seed values that would otherwise not be recognized.

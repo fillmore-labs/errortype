@@ -31,7 +31,7 @@ import (
 	. "fillmore-labs.com/errortype/internal/detecttypes"
 	"fillmore-labs.com/errortype/internal/detecttypes/result"
 	"fillmore-labs.com/errortype/internal/errorlike"
-	"fillmore-labs.com/errortype/internal/settings/errortype"
+	"fillmore-labs.com/errortype/internal/settings"
 	"fillmore-labs.com/errortype/internal/typeutil"
 )
 
@@ -41,10 +41,17 @@ func TestDetectAnalyzer(t *testing.T) {
 	dir := analysistest.TestData()
 	fileName := filepath.Join(dir, "overrides.yaml")
 
-	o := errortype.DefaultConfig()
-	if err := o.ReadOverrides(fileName); err != nil {
+	or, err := settings.ReadSpec(fileName)
+	if err != nil {
 		t.Fatalf("Can't read override file: %v", err)
 	}
+
+	cfg := settings.DefaultConfig()
+	if err := or.Apply(cfg); err != nil {
+		t.Fatalf("Can't apply override file: %v", err)
+	}
+
+	o := cfg.TypeConfig
 
 	tests := [...]struct {
 		name string
@@ -71,10 +78,17 @@ func TestDetectAnalyzerResults(t *testing.T) {
 	dir := analysistest.TestData()
 	fileName := filepath.Join(dir, "overrides.yaml")
 
-	o := errortype.DefaultConfig()
-	if err := o.ReadOverrides(fileName); err != nil {
+	or, err := settings.ReadSpec(fileName)
+	if err != nil {
 		t.Fatalf("Can't read override file: %v", err)
 	}
+
+	cfg := settings.DefaultConfig()
+	if err := or.Apply(cfg); err != nil {
+		t.Fatalf("Can't apply override file: %v", err)
+	}
+
+	o := cfg.TypeConfig
 
 	tests := [...]struct {
 		name string

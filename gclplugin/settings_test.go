@@ -86,14 +86,48 @@ func TestInvalidOverrides(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	r, err := New(rawSettings)
-	if err != nil {
+	want := `invalid type name "a."`
+
+	if _, err := New(rawSettings); err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("expected error with %q, got %v", want, err)
+	}
+}
+
+func TestInvalidOverrideKinds(t *testing.T) {
+	t.Parallel()
+
+	for _, kind := range []string{"unknown", "inconsistent", "undecided"} {
+		decoder := yaml.NewDecoder(strings.NewReader("---\noverrides:\n  " + kind + ":\n    - \"a.Err\""))
+
+		var rawSettings any
+		if err := decoder.Decode(&rawSettings); err != nil {
+			t.Fatal(err)
+		}
+
+		want := "unknown override kind"
+
+		if _, err := New(rawSettings); err == nil || !strings.Contains(err.Error(), want) {
+			t.Fatalf("kind %q: expected error with %q, got %v", kind, want, err)
+		}
+	}
+}
+
+func TestInconsistentOverrideIgnored(t *testing.T) {
+	t.Parallel()
+
+	decoder := yaml.NewDecoder(strings.NewReader("---\ninconsistent:\n  - \"a.Err\""))
+
+	var rawSettings any
+	if err := decoder.Decode(&rawSettings); err != nil {
 		t.Fatal(err)
 	}
 
-	want := `invalid type name "a."`
+	r, err := New(rawSettings)
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
 
-	if _, err := r.BuildAnalyzers(); err == nil || !strings.Contains(err.Error(), want) {
-		t.Fatalf("expected error with %q, got %v", want, err)
+	if _, err := r.BuildAnalyzers(); err != nil {
+		t.Fatalf("BuildAnalyzers() error = %v", err)
 	}
 }

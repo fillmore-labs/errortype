@@ -27,14 +27,19 @@ const (
 	// OptionStrictIsTarget reports errors.Is calls with a new address even when an `Is(error) bool`
 	// method could match it or the new value unwraps.
 	OptionStrictIsTarget Options = 1 << iota // strict-is-target
+
 	// OptionCheckUnused flags unused results of `errors.Is/As/AsType`, `fmt.Errorf` and their wrappers.
 	OptionCheckUnused // check-unused
+
 	// OptionStrictIsMethod flags all unwrapping calls in `Is` methods, not only those on target.
 	OptionStrictIsMethod // strict-is-method
+
 	// OptionStyleCheck controls the target style check in `errors.As` calls.
 	OptionStyleCheck // style-check
+
 	// OptionUncheckedAssert flags all unchecked asserts on errors.
 	OptionUncheckedAssert // unchecked-assert
+
 	// OptionPrefixFilter restricts variable declaration analysis to variables named like errors
 	// (an "err" prefix or "Err" suffix, or an "Err" prefix when exported).
 	OptionPrefixFilter // prefix-filter
@@ -55,6 +60,11 @@ const (
 	// value receivers on its exported methods.
 	OptionReceivers // receivers
 
+	// NumOptions is the number of available options, with the last being
+	//
+	//   Options(1) << (NumOptions - 1)
+	NumOptions = iota
+
 	// DefaultOptions is the default configuration for error analysis.
 	DefaultOptions = OptionCheckUnused | OptionPrefixFilter | OptionGenerated
 
@@ -69,7 +79,7 @@ func (o *Options) Recommended(s string) error {
 		return err
 	}
 
-	if value { // redommended=false is a no-op.
+	if value { // recommended=false is a no-op.
 		o.Set(RecommendedOptions, true)
 	}
 

@@ -111,9 +111,7 @@ func (l LocalFunc) String() string {
 	return Func{LocalFunc: l}.String()
 }
 
-// Compare compares two [Func] instances lexicographically.
-// It first compares by Path, and if they are equal, it compares by Receiver/Name.
-// It returns -1, 0, or 1.
+// Compare compares two [Func] instances lexicographically by Path, then by [LocalFunc].
 func (f Func) Compare(other Func) int {
 	if c := strings.Compare(f.Path, other.Path); c != 0 {
 		return c

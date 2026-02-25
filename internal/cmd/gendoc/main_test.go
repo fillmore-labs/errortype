@@ -54,7 +54,7 @@ func TestRun(t *testing.T) {
 
 			t.Chdir("analyzer")
 
-			if err := os.WriteFile("doc.txt", []byte("reports examples\n"), 0o600); err != nil {
+			if err := os.WriteFile(gendoc.SourceFile, []byte("reports examples\n"), 0o600); err != nil {
 				t.Fatal(err)
 			}
 
@@ -62,7 +62,7 @@ func TestRun(t *testing.T) {
 				t.Fatalf("run() = %v, want %v", err, tt.wantErr)
 			}
 
-			content, err := os.ReadFile("../doc.go")
+			content, err := os.ReadFile(gendoc.CommandFile)
 			if err != nil {
 				t.Fatal(err)
 			}

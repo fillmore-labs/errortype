@@ -24,7 +24,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"fillmore-labs.com/errortype/internal/detectwrappers/result"
-	"fillmore-labs.com/errortype/internal/settings/errorwrapper"
+	"fillmore-labs.com/errortype/internal/settings/wrappers"
 	"fillmore-labs.com/errortype/internal/typeutil"
 )
 
@@ -36,7 +36,7 @@ import (
 //
 // It then exports the determined properties as facts for downstream packages and
 // returns a result containing all relevant properties for the current analysis pass.
-func Run(o *errorwrapper.Config, pass *analysis.Pass) (any, error) {
+func Run(o *wrappers.Config, pass *analysis.Pass) (any, error) {
 	ctx := context.Background()
 
 	ctx, task := trace.NewTask(ctx, "detecttypes")

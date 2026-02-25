@@ -24,7 +24,7 @@ import (
 	"fillmore-labs.com/errortype/internal/detecttypes/result"
 	"fillmore-labs.com/errortype/internal/qualname"
 	"fillmore-labs.com/errortype/internal/settings"
-	"fillmore-labs.com/errortype/internal/settings/errortype"
+	"fillmore-labs.com/errortype/internal/settings/types"
 )
 
 // WithOverrides returns an [Option] that overrides the detected usage of error types,
@@ -46,31 +46,22 @@ type overridesOption struct {
 	overrides map[string][]string
 }
 
-func (o overridesOption) Apply(opts *settings.Config) error {
+func (o overridesOption) Apply(cfg *settings.Config) error {
 	overrides, err := parseNames[result.ErrorType, qualname.Type](o.overrides, parseOverrideKind)
 	if err != nil {
 		return fmt.Errorf("overrides: %w", err)
 	}
 
-	opts.TypeConfig.AddOverrides(overrides)
+	cfg.TypeConfig.AddOverrides(overrides)
 
 	return nil
 }
 
 func parseOverrideKind(kind string) (result.ErrorType, error) {
-	switch kind {
-	case "pointer":
-		return result.Pointer, nil
+	var e result.ErrorType
+	err := e.UnmarshalText([]byte(kind))
 
-	case "value":
-		return result.Value, nil
-
-	case "suppress":
-		return result.Suppress, nil
-
-	default:
-		return result.Undecided, fmt.Errorf(`unknown override kind %q, expected "pointer", "value" or "suppress"`, kind)
-	}
+	return e, err
 }
 
 func (o overridesOption) LogAttr() slog.Attr {
@@ -83,53 +74,53 @@ func WithHeuristics(heuristics ...Heuristic) Option {
 }
 
 // Heuristic represent a heuristic flag used to control various passes in the analysis process.
-type Heuristic = errortype.Heuristic
+type Heuristic = types.Heuristic
 
 const (
 	// HeuristicVar represents a heuristic pass for variable declarations.
-	HeuristicVar = errortype.HeuristicVar
+	HeuristicVar = types.HeuristicVar
 
 	// HeuristicUsage represents a heuristic pass for general usage.
-	HeuristicUsage = errortype.HeuristicUsage
+	HeuristicUsage = types.HeuristicUsage
 
 	// HeuristicReceivers represents a heuristic pass for consistent method receivers.
-	HeuristicReceivers = errortype.HeuristicReceivers
+	HeuristicReceivers = types.HeuristicReceivers
 
 	// HeuristicAll combines all available heuristic passes into a single constant, encompassing all analysis strategies.
-	HeuristicAll = errortype.HeuristicAll
+	HeuristicAll = types.HeuristicAll
 
 	// HeuristicOff turns off all heuristic passes.
-	HeuristicOff = errortype.HeuristicOff
+	HeuristicOff = types.HeuristicOff
 )
 
 type heuristicsOption struct{ heuristics []Heuristic }
 
-func (o heuristicsOption) Apply(opts *settings.Config) error {
-	var combined errortype.Heuristic
+func (o heuristicsOption) Apply(cfg *settings.Config) error {
+	var combined types.Heuristic
 
 	for _, heuristic := range o.heuristics {
 		switch heuristic {
 		case HeuristicOff:
-			combined = errortype.HeuristicOff
+			combined = types.HeuristicOff
 
 		case HeuristicVar:
-			combined |= errortype.HeuristicVar
+			combined |= types.HeuristicVar
 
 		case HeuristicUsage:
-			combined |= errortype.HeuristicUsage
+			combined |= types.HeuristicUsage
 
 		case HeuristicReceivers:
-			combined |= errortype.HeuristicReceivers
+			combined |= types.HeuristicReceivers
 
 		case HeuristicAll:
-			combined |= errortype.HeuristicAll
+			combined |= types.HeuristicAll
 
 		default:
 			return fmt.Errorf("unknown heurisitc %s", heuristic)
 		}
 	}
 
-	opts.TypeConfig.Heuristics = combined
+	cfg.TypeConfig.Heuristics = combined
 
 	return nil
 }

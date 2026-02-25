@@ -24,11 +24,11 @@ import (
 	"fillmore-labs.com/errortype/internal/detecttypes/result"
 	"fillmore-labs.com/errortype/internal/errorlike"
 	"fillmore-labs.com/errortype/internal/qualname"
-	"fillmore-labs.com/errortype/internal/settings/errortype"
+	settings "fillmore-labs.com/errortype/internal/settings/types"
 )
 
 // processOverrides applies error usage overrides to the property maps, validating and logging invalid configurations.
-func (d dpass) processOverrides(overrides errortype.UsageOverrides, local *localAssertions) {
+func (d dpass) processOverrides(overrides settings.UsageOverrides, local *localAssertions) {
 	applyOverrides(d.ErrorTypes, overrides)
 
 	if local != nil && len(local.types) > 0 {
@@ -36,7 +36,7 @@ func (d dpass) processOverrides(overrides errortype.UsageOverrides, local *local
 	}
 }
 
-func applyOverrides(props properties.Properties, overrides errortype.UsageOverrides) {
+func applyOverrides(props properties.Properties, overrides settings.UsageOverrides) {
 	for tn, property := range props {
 		typeName := qualname.NewType(tn)
 

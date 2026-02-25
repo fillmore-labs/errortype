@@ -21,14 +21,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 
-	"fillmore-labs.com/errortype/internal/overrides"
 	"fillmore-labs.com/errortype/internal/settings"
 )
 
-func writeSuggestions(ctx context.Context, o *settings.Config, suggestions overrides.Types, pkgPath string) (err error) {
-	if o.Suggest == "" || len(suggestions.Types) == 0 {
+func writeSuggestions(ctx context.Context, o *settings.Config, suggestions settings.Spec, pkgPath string) (err error) {
+	if o.Suggest == "" || suggestions.IsZero() {
 		return nil
 	}
 
@@ -39,7 +37,7 @@ func writeSuggestions(ctx context.Context, o *settings.Config, suggestions overr
 	if o.Suggest == "-" {
 		out = os.Stdout
 	} else {
-		out, err = os.OpenFile(filepath.Clean(o.Suggest), os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o644) // #nosec G302 -- no sensitive data.
+		out, err = os.OpenFile(o.Suggest, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o644) // #nosec G302 -- no sensitive data.
 		if err != nil {
 			return fmt.Errorf("can't write suggestion file: %w", err)
 		}
@@ -51,5 +49,10 @@ func writeSuggestions(ctx context.Context, o *settings.Config, suggestions overr
 		}()
 	}
 
-	return overrides.Write(ctx, out, suggestions, pkgPath)
+	var comment string
+	if pkgPath != "" {
+		comment = "Overrides for " + pkgPath
+	}
+
+	return suggestions.Encode(ctx, out, comment)
 }

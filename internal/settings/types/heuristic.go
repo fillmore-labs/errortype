@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package errortype
+package types
 
 // Heuristic represent a set of heuristic flags used to control various passes in the analysis process.
 //

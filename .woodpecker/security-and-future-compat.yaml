@@ -14,7 +14,7 @@ steps:
       GOTOOLCHAIN: local
     commands:
       - echo "🤖 Run Vulnerability Scanner:"
-      - go run golang.org/x/vuln/cmd/govulncheck@master ./...
+      - go run golang.org/x/vuln/cmd/govulncheck@latest ./...
       - echo "⬆️ Update to latest dependency versions:"
       - find . -name go.mod -execdir go get -u ./... \; -execdir go mod tidy \;
       - echo "🔨 Test on $(go version):"

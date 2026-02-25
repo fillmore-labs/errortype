@@ -22,7 +22,7 @@ Package gclplugin provides golangci-lint plugin integration for the [errortype] 
 1. Add a file `.custom-gcl.yaml` to your source with:
 
 	---
-	version: v2.15.0
+	version: v2.16.0
 
 	name: golangci-lint
 	destination: .
@@ -30,7 +30,7 @@ Package gclplugin provides golangci-lint plugin integration for the [errortype] 
 	plugins:
 	  - module: fillmore-labs.com/errortype
 	    import: fillmore-labs.com/errortype/gclplugin
-	    version: v0.0.12
+	    version: v0.0.13
 
 2. Run `golangci-lint custom` from your project root.
 

@@ -5,8 +5,8 @@ when:
 
 matrix:
   GO_VERSION:
-    - '1.27.4'
-    - '1.26.11'
+    - '1.27.5'
+    - '1.26.12'
 
 steps:
   - name: test

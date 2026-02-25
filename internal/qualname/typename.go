@@ -56,9 +56,7 @@ func (t Type) String() string {
 	return t.Path + "." + t.Name
 }
 
-// Compare compares two [Type] instances lexicographically.
-// It first compares by Path, and if they are equal, it compares by Name.
-// It returns -1, 0, or 1.
+// Compare compares two [Type] instances lexicographically by Path, then by Name.
 func (t Type) Compare(other Type) int {
 	if c := strings.Compare(t.Path, other.Path); c != 0 {
 		return c

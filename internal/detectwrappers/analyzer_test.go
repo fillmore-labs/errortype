@@ -23,7 +23,7 @@ import (
 	"golang.org/x/tools/go/analysis/analysistest"
 
 	. "fillmore-labs.com/errortype/internal/detectwrappers"
-	"fillmore-labs.com/errortype/internal/settings/errorwrapper"
+	"fillmore-labs.com/errortype/internal/settings"
 )
 
 func TestDetectAnalyzer(t *testing.T) {
@@ -32,10 +32,17 @@ func TestDetectAnalyzer(t *testing.T) {
 	dir := analysistest.TestData()
 	fileName := filepath.Join(dir, "overrides.yaml")
 
-	o := errorwrapper.DefaultConfig()
-	if err := o.ReadOverrides(fileName); err != nil {
+	or, err := settings.ReadSpec(fileName)
+	if err != nil {
 		t.Fatalf("Can't read override file: %v", err)
 	}
+
+	cfg := settings.DefaultConfig()
+	if err := or.Apply(cfg); err != nil {
+		t.Fatalf("Can't apply override file: %v", err)
+	}
+
+	o := cfg.WrapperConfig
 
 	tests := [...]struct {
 		name string

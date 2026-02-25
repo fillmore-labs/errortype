@@ -7,10 +7,14 @@ repos:
       - id: yamlfmt
         types: [yaml]
   - repo: https://github.com/google/keep-sorted
-    rev: v0.11.0
+    rev: v0.11.1
     hooks:
       - id: keep-sorted
   - repo: https://github.com/DavidAnson/markdownlint-cli2
     rev: v0.24.2
     hooks:
       - id: markdownlint-cli2
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint

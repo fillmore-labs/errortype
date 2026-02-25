@@ -22,11 +22,11 @@ import (
 
 	"fillmore-labs.com/errortype/internal/detectwrappers/result"
 	"fillmore-labs.com/errortype/internal/detectwrappers/wrappers"
-	"fillmore-labs.com/errortype/internal/settings/errorwrapper"
+	settings "fillmore-labs.com/errortype/internal/settings/wrappers"
 )
 
 // processWrappers finds functions wrapping error type checking functions like [errors.As] and [errors.Is].
-func (d dpass) processWrappers(ctx context.Context, overrides errorwrapper.WrapperOverrides, debug bool) {
+func (d dpass) processWrappers(ctx context.Context, overrides settings.WrapperOverrides, debug bool) {
 	defer trace.StartRegion(ctx, "wrappers").End()
 
 	pkg := d.Pkg

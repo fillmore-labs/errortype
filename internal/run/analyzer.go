@@ -33,20 +33,20 @@ const (
 
 // NewAnalyzer creates an *[analysis.Analyzer] instance for identifying error handling issues,
 // documented by doc.
-func NewAnalyzer(o *settings.Config, doc string) *analysis.Analyzer {
+func NewAnalyzer(cfg *settings.Config, doc string) *analysis.Analyzer {
 	a := &analysis.Analyzer{
 		Name:     name,
 		Doc:      strings.TrimSpace(doc),
 		URL:      url,
-		Run:      func(p *analysis.Pass) (any, error) { return Run(p, o) },
-		Requires: []*analysis.Analyzer{inspect.Analyzer, o.TypeAnalyzer, o.WrapperAnalyzer},
+		Run:      func(p *analysis.Pass) (any, error) { return Run(p, cfg) },
+		Requires: []*analysis.Analyzer{inspect.Analyzer, cfg.TypeAnalyzer, cfg.WrapperAnalyzer},
 	}
 
-	if o.TypeAnalyzer == nil || o.WrapperAnalyzer == nil {
+	if cfg.TypeAnalyzer == nil || cfg.WrapperAnalyzer == nil {
 		panic("nil")
 	}
 
-	o.RegisterFlags(&a.Flags)
+	cfg.RegisterFlags(&a.Flags)
 
 	return a
 }

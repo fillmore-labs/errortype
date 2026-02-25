@@ -45,13 +45,13 @@ type wrappersOption struct {
 	wrappers map[string][]string
 }
 
-func (o wrappersOption) Apply(opts *settings.Config) error {
+func (o wrappersOption) Apply(cfg *settings.Config) error {
 	wrappers, err := parseNames[result.WrapperType, qualname.Func](o.wrappers, parseWrapperType)
 	if err != nil {
 		return fmt.Errorf("wrappers: %w", err)
 	}
 
-	opts.WrapperConfig.AddWrappers(wrappers)
+	cfg.WrapperConfig.AddWrappers(wrappers)
 
 	return nil
 }

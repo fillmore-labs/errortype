@@ -51,6 +51,36 @@ brew install fillmore-labs/tap/errortype
 eget fillmore-labs/errortype
 ```
 
+#### GitHub Actions
+
+Run errortype after checking out your repository and setting up a compatible Go toolchain.
+The action builds errortype from its selected ref, using its own module dependencies,
+and runs it in your project. Use a version tag for reproducibility.
+
+```yaml
+- uses: actions/checkout@v7
+- uses: actions/setup-go@v7
+  with:
+    go-version-file: go.mod
+- uses: arran4/fork-errortype@v0.0.13-action.1
+```
+
+By default, the action analyzes `./...` with the default correctness checks.
+Set `working-directory` for a Go module in a subdirectory, or pass additional
+arguments (one per line) with `args`, for example:
+
+```yaml
+- uses: arran4/fork-errortype@v0.0.13-action.1
+  with:
+    working-directory: backend
+    args: |
+      -naming
+      ./...
+```
+
+The action fails the job if errortype reports findings or cannot complete.
+It does not enable optional checks or apply fixes unless explicitly requested.
+
 ## Usage
 
 Analyze your entire project during development:

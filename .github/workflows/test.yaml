@@ -57,3 +57,65 @@ jobs:
           files: ./cover.out
           token: ${{ secrets.CODECOV_TOKEN }}
           slug: fillmore-labs/errortype
+
+  action:
+    name: Test composite action
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Create clean and failing fixtures
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/errortype-clean" "$RUNNER_TEMP/errortype-bad"
+          for fixture in clean bad; do
+            printf 'module example.com/fixture\ngo 1.26.0\n' > "$RUNNER_TEMP/errortype-$fixture/go.mod"
+          done
+          cat > "$RUNNER_TEMP/errortype-clean/fixture.go" <<'EOF'
+          package fixture
+
+          import (
+            "errors"
+            "net/url"
+          )
+
+          func Match(err error) bool {
+            var target *url.Error
+            return errors.As(err, &target)
+          }
+          EOF
+          cat > "$RUNNER_TEMP/errortype-bad/fixture.go" <<'EOF'
+          package fixture
+
+          import (
+            "errors"
+            "net/url"
+          )
+
+          func Match(err error) bool {
+            return errors.Is(err, &url.Error{})
+          }
+          EOF
+      - name: Clean project passes
+        uses: ./
+        with:
+          working-directory: ${{ runner.temp }}/errortype-clean
+      - name: Incorrect project fails
+        id: bad
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: ${{ runner.temp }}/errortype-bad
+          args: |
+            -strict-is-target
+            ./...
+      - name: Assert that findings failed the action
+        shell: bash
+        run: test "${{ steps.bad.outcome }}" = failure

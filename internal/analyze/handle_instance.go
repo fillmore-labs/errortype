@@ -26,14 +26,14 @@ import (
 	"golang.org/x/tools/go/ast/edge"
 	"golang.org/x/tools/go/ast/inspector"
 
-	"fillmore-labs.com/errortype/internal/astutil"
 	"fillmore-labs.com/errortype/internal/errorconv"
+	"fillmore-labs.com/errortype/internal/filemap"
 )
 
 // groupInstanceTypeArgs collects generic instantiations whose type parameter
 // constraint has an `Error() string` method, sorts them by source position,
 // and slices contiguous runs per file.
-func (p Pass) groupInstanceTypeArgs(fileMap astutil.FileMap) map[*ast.File][]errorconv.TypeArg {
+func (p Pass) groupInstanceTypeArgs(fileMap filemap.Index) map[*ast.File][]errorconv.TypeArg {
 	if len(p.TypesInfo.Instances) == 0 {
 		return nil
 	}

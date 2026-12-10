@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package astutil_test
+package filemap_test
 
 import (
 	"go/ast"
@@ -23,7 +23,7 @@ import (
 	"strings"
 	"testing"
 
-	. "fillmore-labs.com/errortype/internal/astutil"
+	. "fillmore-labs.com/errortype/internal/filemap"
 )
 
 func TestAnalyzeComments(t *testing.T) {
@@ -221,30 +221,30 @@ func TestAnalyzeComments(t *testing.T) {
 			src := "package p\n\n" + tt.src
 
 			doc, fileStart := parseDoc(t, src)
-			pos, suppressed := AnalyzeComments(doc, tt.declName, tt.linter)
+			mentions, suppressed := AnalyzeComments(doc, tt.linter, tt.declName)
 
 			if suppressed != tt.wantSuppr {
-				t.Errorf("Suppress = %v, want %v", suppressed, tt.wantSuppr)
+				t.Errorf("suppressed = %v, want %v", suppressed, tt.wantSuppr)
 			}
 
 			if tt.wantNameSub == "" {
-				if len(pos) > 0 {
-					offset := int(pos[0] - fileStart)
-					t.Errorf("NameStart = %d (offset %d, %q), want NoPos",
-						pos, offset, srcAround(src, offset))
+				if len(mentions) > 0 {
+					offset := int(mentions[0] - fileStart)
+					t.Errorf("mentions = %v (offset %d, %q), want empty",
+						mentions, offset, srcAround(src, offset))
 				}
 
 				return
 			}
 
 			wantOffset := strings.Index(src, tt.wantNameSub)
-			if wantOffset < 0 || len(pos) == 0 {
-				t.Fatalf("substring %q not found in src", tt.wantNameSub)
+			if wantOffset < 0 || len(mentions) == 0 {
+				t.Fatalf("substring %q not found in src or mentions empty (%v)", tt.wantNameSub, mentions)
 			}
 
-			if wantPos := fileStart + token.Pos(wantOffset); pos[0] != wantPos {
-				gotOffset := int(pos[0] - fileStart)
-				t.Errorf("NameStart offset = %d (%q), want %d (%q)",
+			if wantPos := fileStart + token.Pos(wantOffset); mentions[0] != wantPos {
+				gotOffset := int(mentions[0] - fileStart)
+				t.Errorf("mentions[0] offset = %d (%q), want %d (%q)",
 					gotOffset, srcAround(src, gotOffset), wantOffset, tt.wantNameSub)
 			}
 		})
@@ -254,14 +254,117 @@ func TestAnalyzeComments(t *testing.T) {
 func TestAnalyzeComments_Nil(t *testing.T) {
 	t.Parallel()
 
-	pos, suppressed := AnalyzeComments(nil, "Foo", "errorname")
+	mentions, suppressed := AnalyzeComments(nil, "errorname", "Foo")
 
 	if suppressed {
-		t.Errorf("Suppress = true, want false")
+		t.Errorf("suppressed = true, want false")
 	}
 
-	if len(pos) > 0 {
-		t.Errorf("NameStart = %d, want NoPos", pos)
+	if len(mentions) > 0 {
+		t.Errorf("mentions = %v, want empty", mentions)
+	}
+}
+
+func TestAnalyzeComments_MalformedShortBlockComment(t *testing.T) {
+	t.Parallel()
+
+	doc := &ast.CommentGroup{
+		List: []*ast.Comment{
+			{Slash: 1, Text: "/*"},
+			{Slash: 4, Text: "/*/"},
+		},
+	}
+
+	mentions, suppressed := AnalyzeComments(doc, "errorname", "Foo")
+	if suppressed {
+		t.Errorf("suppressed = true, want false")
+	}
+
+	if len(mentions) > 0 {
+		t.Errorf("mentions = %v, want empty", mentions)
+	}
+}
+
+func TestAnalyzeComments_MultipleMentions(t *testing.T) {
+	t.Parallel()
+
+	const src = `package p
+
+// FooError wraps things. Use FooError when failing.
+type FooError int`
+
+	doc, fileStart := parseDoc(t, src)
+
+	mentions, suppressed := AnalyzeComments(doc, "errorname", "FooError")
+	if suppressed {
+		t.Fatalf("suppressed = true, want false")
+	}
+
+	wantFirst := fileStart + token.Pos(strings.Index(src, "FooError wraps"))
+	wantSecond := fileStart + token.Pos(strings.Index(src, "FooError when"))
+
+	if len(mentions) != 2 || mentions[0] != wantFirst || mentions[1] != wantSecond {
+		t.Fatalf("mentions = %v, want [%d %d]", mentions, wantFirst, wantSecond)
+	}
+}
+
+func TestHasNoLint(t *testing.T) {
+	t.Parallel()
+
+	tests := [...]struct {
+		name   string
+		doc    *ast.CommentGroup
+		linter string
+		want   bool
+	}{
+		{
+			name:   "nil comment group",
+			doc:    nil,
+			linter: "errorname",
+			want:   false,
+		},
+		{
+			name: "matching directive",
+			doc: &ast.CommentGroup{
+				List: []*ast.Comment{{Slash: 1, Text: "//nolint:errorname"}},
+			},
+			linter: "errorname",
+			want:   true,
+		},
+		{
+			name: "comma-separated match",
+			doc: &ast.CommentGroup{
+				List: []*ast.Comment{{Slash: 1, Text: "//nolint:foo,errorname"}},
+			},
+			linter: "errorname",
+			want:   true,
+		},
+		{
+			name: "all directive",
+			doc: &ast.CommentGroup{
+				List: []*ast.Comment{{Slash: 1, Text: "//nolint:all"}},
+			},
+			linter: "errorname",
+			want:   true,
+		},
+		{
+			name: "different linter",
+			doc: &ast.CommentGroup{
+				List: []*ast.Comment{{Slash: 1, Text: "//nolint:errortype"}},
+			},
+			linter: "errorname",
+			want:   false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := HasNoLint(tt.doc, tt.linter); got != tt.want {
+				t.Errorf("HasNoLint() = %v, want %v", got, tt.want)
+			}
+		})
 	}
 }
 
@@ -279,24 +382,24 @@ type FooError int`
 
 	doc, fileStart := parseDoc(t, src)
 
-	pos, suppressed := AnalyzeComments(doc, "FooError", "errorname")
+	mentions, suppressed := AnalyzeComments(doc, "errorname", "FooError")
 	if suppressed {
-		t.Fatalf("Suppress = true, want false")
+		t.Fatalf("suppressed = true, want false")
 	}
 
 	wantOffset := strings.Index(src, "FooError does")
 
-	if len(pos) != 1 {
-		got := make([]int, len(pos))
-		for i, p := range pos {
+	if len(mentions) != 1 {
+		got := make([]int, len(mentions))
+		for i, p := range mentions {
 			got[i] = int(p - fileStart)
 		}
 
-		t.Fatalf("got %d mentions at offsets %v, want 1 (the bare FooError only)", len(pos), got)
+		t.Fatalf("got %d mentions at offsets %v, want 1 (the bare FooError only)", len(mentions), got)
 	}
 
-	if wantPos := fileStart + token.Pos(wantOffset); pos[0] != wantPos {
-		t.Errorf("mention offset = %d, want %d", int(pos[0]-fileStart), wantOffset)
+	if wantPos := fileStart + token.Pos(wantOffset); mentions[0] != wantPos {
+		t.Errorf("mention offset = %d, want %d", int(mentions[0]-fileStart), wantOffset)
 	}
 }
 

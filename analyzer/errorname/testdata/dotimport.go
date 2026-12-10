@@ -18,6 +18,6 @@ package testdata
 
 import . "errors"
 
-// "UnsupportedErr" is brought into file scope by the dot-import of "errors",
+// "ErrUnsupported" is brought into file scope by the dot-import of "errors",
 // so the rename moves on to the first free numbered variant.
 var UnsupportedErr = New("dot import conflict") // want ` suggestion: "ErrUnsupported2"$`

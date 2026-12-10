@@ -16,14 +16,8 @@
 
 package naming
 
-import "fillmore-labs.com/errortype/internal/naming/diagnostic"
-
 // Options configure the analyzer.
 type Options struct {
-	// Message overrides the default diagnostic message. Returning the empty
-	// string suppresses the diagnostic for that object.
-	Message diagnostic.MessageFunc
-
 	// Generated enables reports in generated files.
 	Generated bool
 }

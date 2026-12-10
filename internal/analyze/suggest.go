@@ -52,25 +52,25 @@ func (p Pass) Suggestions(ctx context.Context) settings.Spec {
 		}
 	}
 
-	var overrides map[result.ErrorType][]qualname.Type
+	slices.SortFunc(inconsistent, qualname.Type.Compare)
+
+	spec := settings.Spec{
+		Inconsistent: inconsistent,
+	}
+
 	if len(pointer) > 0 || len(value) > 0 {
-		overrides = make(map[result.ErrorType][]qualname.Type, 2)
+		spec.Overrides = make(map[result.ErrorType][]qualname.Type, 2)
 
 		if len(pointer) > 0 {
 			slices.SortFunc(pointer, qualname.Type.Compare)
-			overrides[result.Pointer] = pointer
+			spec.Overrides[result.Pointer] = pointer
 		}
 
 		if len(value) > 0 {
 			slices.SortFunc(value, qualname.Type.Compare)
-			overrides[result.Value] = value
+			spec.Overrides[result.Value] = value
 		}
 	}
 
-	slices.SortFunc(inconsistent, qualname.Type.Compare)
-
-	return settings.Spec{
-		Overrides:    overrides,
-		Inconsistent: inconsistent,
-	}
+	return spec
 }

@@ -75,7 +75,7 @@ func createFixes(fset *token.FileSet, rn plan.Candidate) []analysis.SuggestedFix
 
 func deprecationText(fset *token.FileSet, rn plan.Candidate) []byte {
 	obj, newName, typeParams := rn.Obj, rn.NewName, rn.TypeParams
-	multiDeclaration := rn.DocComment.MultiDeclaration
+	inGroup := rn.DocComment.InGroup
 
 	var (
 		decl   token.Token
@@ -105,14 +105,14 @@ func deprecationText(fset *token.FileSet, rn plan.Candidate) []byte {
 	_, _ = fmt.Fprintf(&buf, "// Deprecated: Use [%s] instead.\n", newName) // ignore error
 
 	if inline {
-		if multiDeclaration {
+		if inGroup {
 			_, _ = buf.WriteString("\t//go:fix inline\n") // ignore error
 		} else {
 			_, _ = buf.WriteString("//\n//go:fix inline\n") // ignore error
 		}
 	}
 
-	if multiDeclaration {
+	if inGroup {
 		_, _ = fmt.Fprintf(&buf, "\t%s", obj.Name()) // ignore error
 	} else {
 		_, _ = fmt.Fprintf(&buf, "%s %s", decl, obj.Name()) // ignore error
@@ -122,7 +122,7 @@ func deprecationText(fset *token.FileSet, rn plan.Candidate) []byte {
 	_, _ = fmt.Fprintf(&buf, " = %s", newName) // ignore error
 	writeTypeArgList(&buf, typeParams)
 
-	if multiDeclaration {
+	if inGroup {
 		_, _ = buf.WriteString("\n\t") // ignore error
 	} else {
 		_, _ = buf.WriteString("\n\n") // ignore error

@@ -20,9 +20,9 @@ import (
 	"go/ast"
 	"go/types"
 
-	"fillmore-labs.com/errortype/internal/astutil"
 	"fillmore-labs.com/errortype/internal/detecttypes/properties"
 	"fillmore-labs.com/errortype/internal/detecttypes/result"
+	"fillmore-labs.com/errortype/internal/filemap"
 	"fillmore-labs.com/errortype/internal/typeutil"
 )
 
@@ -78,7 +78,7 @@ func (t *assertionTracker) findErrorAssertions(decl *ast.GenDecl, varDecl *ast.V
 		}
 
 		if !parsed {
-			dir, hasDir = astutil.Directive(decl, varDecl.Doc, varDecl.Comment, "errortype")
+			dir, hasDir = filemap.Directive(decl, varDecl.Doc, varDecl.Comment, "errortype")
 			parsed = true
 		}
 
@@ -114,8 +114,8 @@ func declProperty(ptr bool) properties.ErrorProperty {
 }
 
 func (t *assertionTracker) handleExternalDirective(tn *types.TypeName, expr ast.Expr, ptr bool, dirName string) {
-	var dirType result.ErrorType
-	if err := dirType.UnmarshalText([]byte(dirName)); err != nil {
+	dirType, err := result.ParseErrorType(dirName)
+	if err != nil {
 		t.addIssue(result.UnknownDirective{
 			Expr:      expr,
 			Directive: dirName,

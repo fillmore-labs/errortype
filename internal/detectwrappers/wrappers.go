@@ -54,6 +54,6 @@ func (d dpass) processWrappers(ctx context.Context, overrides settings.WrapperOv
 func (d dpass) exportWrappers(funcs result.ErrorFuncs) {
 	for fun, wrapper := range funcs {
 		d.ErrorFuncs[fun] = wrapper
-		d.ExportObjectFact(fun, &wrapper)
+		d.ExportObjectFact(fun, toFact(wrapper))
 	}
 }

@@ -19,7 +19,7 @@
 package c
 
 // Composite literals whose (pointer) type is inferred from
-// the assignment context (Go 1.28, go.dev/issue/82039).
+// the assignment context (Go 1.28, go.dev/issue/12854).
 
 type (
 	InferredSliceElemPtrError struct{ error } // want InferredSliceElemPtrError:"pointer"

@@ -64,6 +64,14 @@ func ImplementsCached(cache *typeutil.Map, typ types.Type) bool {
 	return v
 }
 
+// IsErrorType reports whether tn (as a value or pointer, i.e., T or *T) has an
+// `Error() string` method implementing the standard `error` interface.
+// Unlike [Implements], it treats pointer-receiver types as error types, and it
+// also returns true for error interfaces.
+func IsErrorType(tn *types.TypeName) bool {
+	return ErrorMethod.HasMethod(tn.Type(), true)
+}
+
 // Method represents a specific error-related method type, defining its name and
 // signature validation function.
 type Method struct {
@@ -85,9 +93,10 @@ func (m Method) Name() string {
 //
 // If addressable is set, typ is the type of an addressable variable.
 func (m Method) HasMethod(typ types.Type, addressable bool) bool {
-	fun, _, _ := lookupMethod(typ, addressable, m.name)
+	obj, _, _ := types.LookupFieldOrMethod(typ, addressable, nil, m.name)
+	fun, ok := obj.(*types.Func)
 
-	return fun != nil && m.matchSig(fun.Signature())
+	return ok && m.matchSig(fun.Signature())
 }
 
 // LookupResult is the result of a [Method.Lookup] on a type.
@@ -99,22 +108,18 @@ type LookupResult struct {
 
 // Lookup finds a method with the specified name in a type, checking its signature and accounting for embedding.
 // Returns the method if found, whether it was found via indirection, and a boolean indicating success.
-func (m Method) Lookup(typ types.Type) (res LookupResult, ok bool) {
-	fun, index, indirect := lookupMethod(typ, true, m.name)
-	if fun == nil || !m.matchSig(fun.Signature()) {
-		return res, false // *types.Var or wrong signature
+func (m Method) Lookup(typ types.Type) (LookupResult, bool) {
+	obj, index, indirect := types.LookupFieldOrMethod(typ, true, nil, m.name)
+
+	fun, ok := obj.(*types.Func)
+	if !ok {
+		return LookupResult{}, false // *types.Var
 	}
 
-	res.Recv = fun.Signature().Recv()
-	res.Indirect = indirect
-	res.Embedded = len(index) > 1
+	sig := fun.Signature()
+	if !m.matchSig(sig) {
+		return LookupResult{}, false // wrong signature
+	}
 
-	return res, true
-}
-
-func lookupMethod(typ types.Type, addressable bool, name string) (fun *types.Func, index []int, indirect bool) {
-	obj, index, indirect := types.LookupFieldOrMethod(typ, addressable, nil, name)
-	fun, _ = obj.(*types.Func)
-
-	return fun, index, indirect
+	return LookupResult{Recv: sig.Recv(), Indirect: indirect, Embedded: len(index) > 1}, true
 }

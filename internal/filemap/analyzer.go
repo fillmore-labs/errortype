@@ -14,22 +14,26 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package filemap
 
 import (
-	"flag"
+	"reflect"
 
-	"golang.org/x/tools/go/analysis/singlechecker"
-
-	"fillmore-labs.com/errortype/internal/cmd/errorname/analyzer"
+	"golang.org/x/tools/go/analysis"
 )
 
-func main() {
-	a := analyzer.Analyzer
+// Documentation constants.
+const (
+	name = "filemap"
+	url  = "https://pkg.go.dev/fillmore-labs.com/errortype/internal/filemap"
+	doc  = "Indexes AST files by token.File and caches generated-file metadata for use by other analyzers."
+)
 
-	if flag.Lookup("V") == nil {
-		flag.BoolFunc("V", "print version and exit", version)
-	}
-
-	singlechecker.Main(a)
+// Analyzer indexes the pass's AST files by their [*token.File] and returns an [Index].
+var Analyzer = &analysis.Analyzer{
+	Name:       name,
+	Doc:        doc,
+	URL:        url,
+	Run:        func(p *analysis.Pass) (any, error) { return New(p.Fset, p.Files), nil },
+	ResultType: reflect.TypeFor[Index](),
 }

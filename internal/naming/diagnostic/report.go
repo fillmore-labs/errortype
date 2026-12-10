@@ -30,23 +30,17 @@ import (
 // when [plan.Candidate.Deprecate] is true, the fix also inserts a "Deprecated:"
 // alias redirecting to the new name. If customMessage is non-nil, it overrides
 // [DefaultMessage].
-func Report(pass *analysis.Pass, renames []plan.Candidate, customMessage MessageFunc) {
+func Report(pass *analysis.Pass, renames []plan.Candidate, makeMessage MessageFunc) {
 	for _, rn := range renames {
-		report(pass, rn, customMessage)
+		report(pass, rn, makeMessage)
 	}
 }
 
 const category = "errorname"
 
-func report(pass *analysis.Pass, rn plan.Candidate, customMessage MessageFunc) {
+func report(pass *analysis.Pass, rn plan.Candidate, makeMessage MessageFunc) {
 	obj, newName := rn.Obj, rn.NewName
-
-	var msg string
-	if customMessage != nil {
-		msg = customMessage(obj, newName)
-	} else {
-		msg = DefaultMessage(obj, newName)
-	}
+	msg := makeMessage(obj, newName)
 
 	if msg == "" {
 		return

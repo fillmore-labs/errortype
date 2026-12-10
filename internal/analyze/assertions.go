@@ -24,14 +24,14 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"fillmore-labs.com/errortype/internal/analyze/report"
-	"fillmore-labs.com/errortype/internal/astutil"
 	typesresult "fillmore-labs.com/errortype/internal/detecttypes/result"
+	"fillmore-labs.com/errortype/internal/filemap"
 	"fillmore-labs.com/errortype/internal/settings"
 )
 
 // ReportAssertionIssues reports configuration errors and contradictions on
 // package-level compile-time error assertions computed by detecttypes.
-func ReportAssertionIssues(ctx context.Context, pass *analysis.Pass, fileMap astutil.FileMap, issues []typesresult.AssertionIssue, opt settings.Options) {
+func ReportAssertionIssues(ctx context.Context, pass *analysis.Pass, fileMap filemap.Index, issues []typesresult.AssertionIssue, opt settings.Options) {
 	if len(issues) == 0 {
 		return
 	}
@@ -47,10 +47,10 @@ func ReportAssertionIssues(ctx context.Context, pass *analysis.Pass, fileMap ast
 	}
 }
 
-func skipFile(fileMap astutil.FileMap, file *ast.File, linter string, opt settings.Options) bool {
+func skipFile(fileMap filemap.Index, file *ast.File, linter string, opt settings.Options) bool {
 	if file == nil || !opt.Has(settings.OptionGenerated) && fileMap.IsGenerated(file) {
 		return true
 	}
 
-	return astutil.HasNoLint(file.Doc, linter)
+	return filemap.HasNoLint(file.Doc, linter)
 }

@@ -23,7 +23,7 @@ import (
 	"go/version"
 	"slices"
 
-	"fillmore-labs.com/errortype/internal/astutil"
+	"fillmore-labs.com/errortype/internal/filemap"
 	"fillmore-labs.com/errortype/internal/naming/resolve"
 	"fillmore-labs.com/errortype/internal/naming/rules"
 )
@@ -45,7 +45,7 @@ type Candidate struct {
 
 	// DocComment holds the position of the comment name that should be
 	// renamed and also a position to insert the deprecation to, when necessary.
-	DocComment astutil.DocCommentMetadata
+	DocComment rules.DocCommentMetadata
 
 	// Fixable reports whether the rename is safe to apply as a suggested fix,
 	// false means the diagnostic is emitted without a fix.
@@ -75,7 +75,7 @@ type Candidate struct {
 // tried instead.
 //
 // A type embedded by name keeps its field name behind a deprecation alias.
-func Plan(info *types.Info, pkgScope *types.Scope, files []*ast.File, fileMap astutil.FileMap, violations []rules.Violation) ([]Candidate, error) {
+func Plan(info *types.Info, pkgScope *types.Scope, files []*ast.File, fileMap filemap.Index, violations []rules.Violation) ([]Candidate, error) {
 	// Classify uses and types embedded by name in a struct field.
 	usesByObj, embeddings, err := mapUsesByObject(info, violations)
 	if err != nil {
@@ -106,7 +106,7 @@ func Plan(info *types.Info, pkgScope *types.Scope, files []*ast.File, fileMap as
 
 type candidateBuilder struct {
 	info    *types.Info
-	fileMap astutil.FileMap
+	fileMap filemap.Index
 }
 
 // buildCandidate handles the context-gathering logic for a single violation.

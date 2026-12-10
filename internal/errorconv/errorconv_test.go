@@ -95,7 +95,7 @@ func parseAndCheckSource(t *testing.T, src string) (*token.FileSet, string, *typ
 
 	fset := token.NewFileSet()
 
-	file, err := parser.ParseFile(fset, "p.go", src, 0)
+	file, err := parser.ParseFile(fset, "p.go", src, parser.SkipObjectResolution)
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}

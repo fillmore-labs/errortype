@@ -14,9 +14,10 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package astutil
+package filemap
 
 import (
+	"cmp"
 	"go/ast"
 	"go/token"
 	"slices"
@@ -27,12 +28,12 @@ import (
 
 // AnalyzeComments walks doc once and reports whether the diagnostic must be
 // suppressed because doc carries a [deprecation notice] or a nolint directive
-// matching linter, and, when not suppressed, the positions of every standalone
-// mention of name on any non-blank comment line. Qualified references such as
+// matching "linter", and, when not suppressed, the positions of every standalone
+// mention of "name" on any non-blank comment line. Qualified references such as
 // "pkg.name" are skipped. Pass an empty name to skip the mention search.
 //
 // [deprecation notice]: https://go.dev/wiki/Deprecated
-func AnalyzeComments(doc *ast.CommentGroup, name, linter string) (mentions []token.Pos, suppressed bool) {
+func AnalyzeComments(doc *ast.CommentGroup, linter, name string) (mentions []token.Pos, suppressed bool) {
 	if doc == nil {
 		return nil, false
 	}
@@ -68,6 +69,10 @@ func AnalyzeComments(doc *ast.CommentGroup, name, linter string) (mentions []tok
 			}
 
 		case '*': // "/*"-style: may span multiple lines.
+			if len(cmt.Text) < 4 {
+				continue
+			}
+
 			body := cmt.Text[2 : len(cmt.Text)-2]
 
 			for offset := 0; offset < len(body); {
@@ -102,48 +107,85 @@ func AnalyzeComments(doc *ast.CommentGroup, name, linter string) (mentions []tok
 func HasNoLint(doc *ast.CommentGroup, linter string) bool {
 	return doc != nil &&
 		slices.ContainsFunc(doc.List, func(cmt *ast.Comment) bool {
-			return IsNoLintComment(cmt, linter)
+			return isNoLintComment(cmt, linter)
 		})
 }
 
-// HasNoLintComment checks if a line is followed by a //nolint: directive.
-func HasNoLintComment(fset *token.FileSet, file *ast.File, pos token.Pos, linter string) bool {
+// CheckSpecComments checks the doc and trailing comments on a declaration spec
+// (and its enclosing [ast.GenDecl]) for deprecation notices, matching //nolint
+// directives, and standalone mentions of name.
+//
+// Pass an empty name to skip mention searching and only check for suppression.
+func (f Index) CheckSpecComments(specDoc, specComment, declDoc *ast.CommentGroup, pos token.Pos, name, linter string) (mentions []token.Pos, suppressed bool) {
+	// spec.Comment only captures comments on the closing line of a multi-line
+	// spec; HasLineNoLint also catches //nolint on the opening line, such as
+	// `type Foo struct { //nolint:...`.
+	if HasNoLint(specComment, linter) || f.HasLineNoLint(pos, linter) {
+		return nil, true
+	}
+
+	if specDoc != nil {
+		positions, suppressed := AnalyzeComments(specDoc, linter, name)
+		if suppressed {
+			return nil, true
+		}
+
+		// spec.Doc belongs strictly to this spec, so its standalone mentions
+		// are safe to rename.
+		mentions = positions
+	}
+
+	switch {
+	case declDoc == nil:
+
+	case specDoc == nil:
+		// Without an individual spec comment, the group comment applies to this
+		// declaration, so collect its standalone mentions as well.
+		positions, suppressed := AnalyzeComments(declDoc, linter, name)
+		if suppressed {
+			return nil, true
+		}
+
+		mentions = positions
+
+	default:
+		if _, suppressed := AnalyzeComments(declDoc, linter, ""); suppressed {
+			return nil, true
+		}
+	}
+
+	return mentions, false
+}
+
+// hasLineNoLint reports whether pos's line has a //nolint directive matching linter.
+func hasLineNoLint(tokenFile *token.File, file *ast.File, pos token.Pos, linter string) bool {
 	if file == nil {
 		return false
 	}
 
-	tokenFile := fset.File(file.FileStart)
-	if tokenFile == nil {
-		return false
+	// Find the first comment group starting at or after pos.
+	if i, _ := slices.BinarySearchFunc(file.Comments, pos,
+		func(doc *ast.CommentGroup, p token.Pos) int { return cmp.Compare(doc.Pos(), p) }); i < len(file.Comments) {
+		line := tokenFile.PositionFor(pos, false).Line
+
+		for _, cg := range file.Comments[i:] {
+			for _, cmt := range cg.List {
+				if tokenFile.PositionFor(cmt.Pos(), false).Line != line {
+					return false
+				}
+
+				if isNoLintComment(cmt, linter) {
+					return true
+				}
+			}
+		}
 	}
 
-	return hasNoLintComment(tokenFile, file, pos, linter)
+	return false
 }
 
-func hasNoLintComment(tokenFile *token.File, file *ast.File, pos token.Pos, linter string) bool {
-	if file == nil {
-		return false
-	}
-
-	// find the first comment starting after the declaration
-	i, _ := slices.BinarySearchFunc(file.Comments, pos,
-		func(doc *ast.CommentGroup, p token.Pos) int { return int(doc.Pos() - p) })
-	if i >= len(file.Comments) {
-		return false
-	}
-
-	comment := file.Comments[i].List[0]
-	if !IsNoLintComment(comment, linter) {
-		return false // not a //nolint: directive matching linter.
-	}
-
-	line, commentLine := tokenFile.PositionFor(pos, false).Line, tokenFile.PositionFor(comment.Pos(), false).Line
-
-	return commentLine == line // on this line?
-}
-
-// IsNoLintComment checks whether cmt carries a nolint directive matching linter.
-func IsNoLintComment(cmt *ast.Comment, linter string) bool {
+// isNoLintComment checks whether cmt carries a nolint directive matching linter.
+func isNoLintComment(cmt *ast.Comment, linter string) bool {
 	d, ok := ast.ParseDirective(cmt.Slash, cmt.Text)
 	return ok && isNoLint(d, linter)
 }
@@ -251,6 +293,10 @@ func blankLine(s string) bool {
 // "pkg.name", which denote a different symbol, are also rejected. Pass an empty
 // name to skip.
 func findMentions(line string, linePos token.Pos, name string) []token.Pos {
+	if name == "" {
+		return nil
+	}
+
 	var positions []token.Pos
 
 	for offset := 0; offset < len(line); {
@@ -273,49 +319,21 @@ func findMentions(line string, linePos token.Pos, name string) []token.Pos {
 }
 
 // identRuneBefore reports whether the rune ending at index i in s is part of an
-// identifier.
+// identifier (or '.', marking a qualified name or selector such as "pkg.name").
 func identRuneBefore(s string, i int) bool {
-	if i == 0 {
-		return false
-	}
-
-	if b := s[i-1]; b < utf8.RuneSelf {
-		// A leading "." marks a qualified name or selector ("pkg.name", "x.name"),
-		// which refers to another symbol and must not be renamed.
-		return b == '.' || isIdentASCII(b)
-	}
-
 	r, _ := utf8.DecodeLastRuneInString(s[:i])
-
-	return isIdentRune(r)
+	return r == '.' || isIdentRune(r)
 }
 
 // identRuneAfter reports whether the rune starting at index i in s is part of an
 // identifier.
 func identRuneAfter(s string, i int) bool {
-	if i >= len(s) {
-		return false
-	}
-
-	if b := s[i]; b < utf8.RuneSelf {
-		return isIdentASCII(b)
-	}
-
 	r, _ := utf8.DecodeRuneInString(s[i:])
-
 	return isIdentRune(r)
 }
 
-func isIdentASCII(b byte) bool {
-	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_'
-}
-
 func isIdentRune(r rune) bool {
-	if r < utf8.RuneSelf {
-		return isIdentASCII(byte(r)) // #nosec G115 -- checked above.
-	}
-
-	return unicode.IsLetter(r) || unicode.IsDigit(r)
+	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
 // isNoLint reports whether the comma-separated linter list from a
@@ -330,8 +348,6 @@ func hasLinter(list, linter string) bool {
 	}
 
 	for item := range strings.SplitSeq(list, ",") {
-		// trim whitespace around items (e.g. "foo, bar") before comparing.
-		item = strings.TrimSpace(item)
 		if item == linter || item == "all" {
 			return true
 		}

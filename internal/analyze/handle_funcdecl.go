@@ -22,7 +22,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
-	"fillmore-labs.com/errortype/internal/astutil"
+	"fillmore-labs.com/errortype/internal/filemap"
 	"fillmore-labs.com/errortype/internal/settings"
 )
 
@@ -43,7 +43,7 @@ func (p Pass) handleFuncDecl(f *ast.FuncDecl, file *ast.File) {
 		return
 	}
 
-	if _, suppressed := astutil.AnalyzeComments(f.Doc, "", p.Analyzer.Name); suppressed {
+	if _, suppressed := filemap.AnalyzeComments(f.Doc, p.Analyzer.Name, ""); suppressed {
 		return
 	}
 

@@ -109,7 +109,10 @@ func TestDetectAnalyzerResults(t *testing.T) {
 	}
 }
 
+// testFact avoids the "fact type registered by two analyzers" error.
 type testFact struct{ result.ErrorType }
+
+func (*testFact) AFact() {}
 
 func newTestAnalyzer(d *analysis.Analyzer) *analysis.Analyzer {
 	testAnalyzer := &analysis.Analyzer{

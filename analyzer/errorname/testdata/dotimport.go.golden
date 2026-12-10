@@ -14,25 +14,13 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package analyzer_test
+package testdata
 
-import (
-	"testing"
+import . "errors"
 
-	"golang.org/x/tools/go/analysis/analysistest"
+// Deprecated: Use [ErrUnsupported2] instead.
+var UnsupportedErr = ErrUnsupported2
 
-	. "fillmore-labs.com/errortype/internal/cmd/errorname/analyzer"
-)
-
-func TestAnalyzer(t *testing.T) {
-	t.Parallel()
-
-	testdata := analysistest.TestData()
-
-	a, err := New(WithGenerated(false))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	analysistest.RunWithSuggestedFixes(t, testdata, a)
-}
+// "ErrUnsupported" is brought into file scope by the dot-import of "errors",
+// so the rename moves on to the first free numbered variant.
+var ErrUnsupported2 = New("dot import conflict") // want ` suggestion: "ErrUnsupported2"$`

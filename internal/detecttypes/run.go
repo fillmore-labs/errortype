@@ -49,7 +49,7 @@ func Run(pass *analysis.Pass, o *types.Config) (any, error) {
 
 	p := newPass(pass)
 
-	// Add types from dependencies (via facts).
+	// Add types from dependencies.
 	eTypes := p.extractFacts()
 
 	// Process type declarations in the current package.

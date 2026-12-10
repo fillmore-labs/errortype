@@ -27,9 +27,9 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"fillmore-labs.com/errortype/internal/analyze"
-	"fillmore-labs.com/errortype/internal/astutil"
 	typesresult "fillmore-labs.com/errortype/internal/detecttypes/result"
 	wrappersresult "fillmore-labs.com/errortype/internal/detectwrappers/result"
+	"fillmore-labs.com/errortype/internal/filemap"
 	"fillmore-labs.com/errortype/internal/settings"
 	"fillmore-labs.com/errortype/internal/typeutil"
 )
@@ -56,6 +56,11 @@ func Run(pass *analysis.Pass, o *settings.Config) (any, error) {
 		return nil, fmt.Errorf("%s: %w", o.WrapperAnalyzer.Name, ErrResultMissing)
 	}
 
+	fileMap, ok := pass.ResultOf[filemap.Analyzer].(filemap.Index)
+	if !ok {
+		return nil, fmt.Errorf("%s: %w", filemap.Analyzer.Name, ErrResultMissing)
+	}
+
 	ctx := context.Background()
 
 	ctx, task := trace.NewTask(ctx, "errortype")
@@ -66,8 +71,6 @@ func Run(pass *analysis.Pass, o *settings.Config) (any, error) {
 	}
 
 	p := analyze.NewPass(pass, detectedErrors, detectedWrappers, o.Options)
-
-	fileMap := astutil.NewFileMap(pass.Fset, pass.Files)
 
 	if len(detectedErrors.Issues) > 0 {
 		analyze.ReportAssertionIssues(ctx, pass, fileMap, detectedErrors.Issues, o.Options)

@@ -14,24 +14,20 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package detectwrappers implements a multi-stage usage analysis for Go error types.
-// Its primary goal is to determine whether a custom error type should be
-// consistently used as a pointer (*T) or a value (T).
+// Package detectwrappers finds functions that behave like the standard error functions
+// [errors.Is], [errors.As], [errors.AsType] and [fmt.Errorf], so that calls to them can
+// be checked the same way.
 //
-// The analysis employs a series of heuristics in a specific order of precedence:
-//  1. The type has an Error() method with a pointer receiver. These error types
-//     can only be used as pointer types.
-//  2. User-defined overrides from an external file, which can explicitly set an
-//     error as a pointer type, a value type, or suppress analysis.
-//  3. Error wrapping related methods with pointer receivers. These would not be
-//     visible from value usage.
-//  4. Variable declarations, such as compile-time assertions (`var _ error = T{}`)
-//     or sentinel errors (`var ErrSomething = &T{}`).
-//  5. An inspection of usage in function bodies, such as return statements, type
-//     assertions, composite literals, and type casts.
-//  6. As a final heuristic, a check for consistent receiver types (all pointer
-//     or all value) across all methods of the error type.
+// Functions are classified in this order:
+//  1. Functions from dependencies, imported as facts.
+//  2. Known functions of the current package, such as the standard error functions and
+//     type assertion helpers of some test libraries.
+//  3. Wrappers from the configuration, which replace the classification of known functions.
+//  4. Autodetection: a function with a matching signature that passes its parameters
+//     unmodified to an already classified function, directly or through other functions
+//     of the package.
 //
-// The determined error types are passed as facts across packages for the errortype
-// analyzer to use.
+// For each function, the kind and the positions of the source and target arguments are
+// exported as facts for dependent packages and returned as a result for the detecttypes
+// and errortype analyzers.
 package detectwrappers

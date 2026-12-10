@@ -26,6 +26,8 @@ import (
 	errortype "fillmore-labs.com/errortype/analyzer"
 )
 
+//go:generate go tool gendoc -name errortype
+
 func main() {
 	a := errortype.Analyzer
 

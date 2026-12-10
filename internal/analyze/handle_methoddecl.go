@@ -26,8 +26,8 @@ import (
 	"golang.org/x/tools/go/ast/inspector"
 
 	"fillmore-labs.com/errortype/internal/analyze/usage"
-	"fillmore-labs.com/errortype/internal/astutil"
 	"fillmore-labs.com/errortype/internal/errorlike"
+	"fillmore-labs.com/errortype/internal/filemap"
 	"fillmore-labs.com/errortype/internal/settings"
 	"fillmore-labs.com/errortype/internal/typeutil"
 )
@@ -53,7 +53,7 @@ func (p Pass) handleMethodDecl(c inspector.Cursor, f *ast.FuncDecl, file *ast.Fi
 		return // not an error type
 	}
 
-	if astutil.HasNoLint(f.Doc, p.Analyzer.Name) {
+	if filemap.HasNoLint(f.Doc, p.Analyzer.Name) {
 		return
 	}
 

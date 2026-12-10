@@ -30,87 +30,87 @@ func TestFuncOf(t *testing.T) {
 	t.Parallel()
 
 	tests := [...]struct {
-		name           string
-		src            string
-		wantFuncName   string
-		version        string
-		wantMethodExpr bool
+		name       string
+		src        string
+		funcName   string
+		version    string
+		methodExpr bool
 	}{
 		{
-			name:         "simple function call",
-			src:          `func myFunc() int { return 0 }; var _ = myFunc()`,
-			wantFuncName: "test.myFunc",
+			name:     "simple function call",
+			src:      `func myFunc() int { return 0 }; var _ = myFunc()`,
+			funcName: "test.myFunc",
 		},
 		{
-			name:         "selector expression on package",
-			src:          `import "strings"; var _ = strings.Clone("")`,
-			wantFuncName: "strings.Clone",
+			name:     "selector expression on package",
+			src:      `import "strings"; var _ = strings.Clone("")`,
+			funcName: "strings.Clone",
 		},
 		{
-			name:         "method call on a variable",
-			src:          `type S struct{}; func (s S) myMethod() int { return 0 }; var v S; var _ = v.myMethod()`,
-			wantFuncName: "(test.S).myMethod",
+			name:     "method call on a variable",
+			src:      `type S struct{}; func (s S) myMethod() int { return 0 }; var v S; var _ = v.myMethod()`,
+			funcName: "(test.S).myMethod",
 		},
 		{
-			name:         "method call on a interface variable",
-			src:          `type S interface{ myMethod() int }; var v S; var _ = v.myMethod()`,
-			wantFuncName: "(test.S).myMethod",
+			name:     "method call on a interface variable",
+			src:      `type S interface{ myMethod() int }; var v S; var _ = v.myMethod()`,
+			funcName: "(test.S).myMethod",
 		},
 		{
-			name:           "method expression call",
-			src:            `type S struct{}; func (s S) myMethod() int { return 0 }; var v S; var _ = (S).myMethod(v)`,
-			wantFuncName:   "(test.S).myMethod",
-			wantMethodExpr: true,
+			name:       "method expression call",
+			src:        `type S struct{}; func (s S) myMethod() int { return 0 }; var v S; var _ = (S).myMethod(v)`,
+			funcName:   "(test.S).myMethod",
+			methodExpr: true,
 		},
 		{
-			name:           "method expression call on generic type",
-			src:            `type S[T any] struct{}; func (s S[T]) myMethod() int { return 0 }; var v S[int]; var _ = (S[int]).myMethod(v)`,
-			wantFuncName:   "(test.S).myMethod",
-			wantMethodExpr: true,
+			name:       "method expression call on generic type",
+			src:        `type S[T any] struct{}; func (s S[T]) myMethod() int { return 0 }; var v S[int]; var _ = (S[int]).myMethod(v)`,
+			funcName:   "(test.S).myMethod",
+			methodExpr: true,
 		},
 		{
-			name:         "embendded method call",
-			src:          `type S struct{}; func (s S) myMethod() int { return 0 }; type T struct{ S }; var v T; var _ = v.myMethod()`,
-			wantFuncName: "(test.S).myMethod",
+			name:     "embendded method call",
+			src:      `type S struct{}; func (s S) myMethod() int { return 0 }; type T struct{ S }; var v T; var _ = v.myMethod()`,
+			funcName: "(test.S).myMethod",
 		},
 		{
-			name:           "embendded method expression call",
-			src:            `type S struct{}; func (s S) myMethod() int { return 0 }; type T struct{ S }; var v T; var _ = (T).myMethod(v)`,
-			wantFuncName:   "(test.S).myMethod",
-			wantMethodExpr: true,
+			name:       "embendded method expression call",
+			src:        `type S struct{}; func (s S) myMethod() int { return 0 }; type T struct{ S }; var v T; var _ = (T).myMethod(v)`,
+			funcName:   "(test.S).myMethod",
+			methodExpr: true,
 		},
 		{
 			name: "method field call",
 			src:  `type S struct{ f func() int }; var v S; var _ = v.f()`,
 		},
 		{
-			name:         "generic function call with one type parameter",
-			src:          `func myFunc[T any]() T { var t T; return t }; var _ = myFunc[int]()`,
-			wantFuncName: "test.myFunc",
+			name:     "generic function call with one type parameter",
+			src:      `func myFunc[T any]() T { var t T; return t }; var _ = myFunc[int]()`,
+			funcName: "test.myFunc",
 		},
 		{
-			name:         "generic function call with multiple type parameters",
-			src:          `func myFunc[T, U any]() T { var t T; return t }; var _ = myFunc[int, string]()`,
-			wantFuncName: "test.myFunc",
+			name:     "generic function call with multiple type parameters",
+			src:      `func myFunc[T, U any]() T { var t T; return t }; var _ = myFunc[int, string]()`,
+			funcName: "test.myFunc",
 		},
 		{
-			name:           "generic method call",
-			src:            `type S[T any] struct{}; func (s S[T]) myMethod[U any]() int { return 0 }; var v S[int]; var _ = (S[int]).myMethod[string](v)`,
-			wantFuncName:   "(test.S).myMethod",
-			wantMethodExpr: true,
-			version:        "go1.27",
+			name:       "generic method call",
+			src:        `type S[T any] struct{}; func (s S[T]) myMethod[U any]() int { return 0 }; var v S[int]; var _ = (S[int]).myMethod[string](v)`,
+			funcName:   "(test.S).myMethod",
+			methodExpr: true,
+			version:    "go1.27",
 		},
 		{
-			name:           "generic non-instantiated method call",
-			src:            `type S[T any] struct{}; func (s S[T]) myMethod[U any]() int { return 0 };  func _[T, U any]() { var v S[T]; _ = (S[T]).myMethod[U](v) }`,
-			wantFuncName:   "(test.S).myMethod",
-			wantMethodExpr: true,
-			version:        "go1.27",
+			name:       "generic non-instantiated method call",
+			src:        `type S[T any] struct{}; func (s S[T]) myMethod[U any]() int { return 0 };  func _[T, U any]() { var v S[T]; _ = (S[T]).myMethod[U](v) }`,
+			funcName:   "(test.S).myMethod",
+			methodExpr: true,
+			version:    "go1.27",
 		},
 		{
-			name:         "parenthesized function call",
-			src:          `func myFunc() int { return 0 }; var _ = (myFunc)()`,
-			wantFuncName: "test.myFunc",
+			name:     "parenthesized function call",
+			src:      `func myFunc() int { return 0 }; var _ = (myFunc)()`,
+			funcName: "test.myFunc",
 		},
 		{
 			name: "builtin new",
@@ -122,9 +122,9 @@ func TestFuncOf(t *testing.T) {
 			version: "go1.26",
 		},
 		{
-			name:         "call on function variable",
-			src:          `var myFunc func() int; var _ = myFunc()`,
-			wantFuncName: "test.myFunc",
+			name:     "call on function variable",
+			src:      `var myFunc func() int; var _ = myFunc()`,
+			funcName: "test.myFunc",
 		},
 		{
 			name: "call on a function pointer",
@@ -166,25 +166,25 @@ func TestFuncOf(t *testing.T) {
 
 			fun, ok := FuncOf(info, call)
 
-			wantOk := tt.wantFuncName != ""
-			if ok != wantOk {
-				t.Errorf("FuncOf() ok = %v, want %v", ok, wantOk)
+			wantFuncName := tt.funcName != ""
+			if ok != wantFuncName {
+				t.Errorf("FuncOf() ok = %v, want %v", ok, wantFuncName)
 			}
 
-			if !wantOk {
+			if !wantFuncName {
 				return
 			}
 
 			if fun.Func == nil {
-				t.Fatal("FuncOf() fun is nil, but wantOk is true")
+				t.Fatal("FuncOf() fun is nil, wanted a function name")
 			}
 
-			if funcName := qualname.FuncOf(fun.Func).String(); funcName != tt.wantFuncName {
-				t.Errorf("FuncOf() qualname.FuncOf = %q, want %q", funcName, tt.wantFuncName)
+			if got, want := qualname.FuncOf(fun.Func).String(), tt.funcName; got != want {
+				t.Errorf("FuncOf() qualname.FuncOf = %q, want %q", got, want)
 			}
 
-			if fun.MethodExpr != tt.wantMethodExpr {
-				t.Errorf("FuncOf() methodExpr = %v, want %v", fun.MethodExpr, tt.wantMethodExpr)
+			if got, want := fun.MethodExpr, tt.methodExpr; got != want {
+				t.Errorf("FuncOf() methodExpr = %t, want %t", got, want)
 			}
 		})
 	}

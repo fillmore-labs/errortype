@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package analyzer_test
+package errorname_test
 
 import (
 	"go/ast"
@@ -34,7 +34,7 @@ import (
 
 // TestGoldenTypeChecks verifies that the suggested fixes produce a valid
 // package: every testdata source file is type-checked together with the
-// others, substituting the .golden variant — the post-fix state — when one
+// others, substituting the .golden variant (the post-fix state) when one
 // exists.
 func TestGoldenTypeChecks(t *testing.T) {
 	t.Parallel()

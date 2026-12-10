@@ -19,7 +19,7 @@ Command bitmask generates String, Set, Has, HasAny, Mask, MarshalText, AppendTex
 bit-flag types whose constants carry stringer-style linecomment names. With "-boolflag" it emits a BoolFlag helper
 returning a boolean [flag.Value]. With "-json" it additionally emits MarshalJSON/UnmarshalJSON; the marshaler renders
 a JSON array of bit names, and the unmarshaler accepts a string (parsed via UnmarshalText), an array of names, null,
-or—when "-truevalue" is specified—a bool (true sets the configured constant, false clears all bits).
+or when "-truevalue" is specified a bool (true sets the configured constant, false clears all bits).
 
 With "-json", a companion file (<output>_jsonv2.go) is also written, guarded by "//go:build go1.27". It
 holds the [encoding/json/v2] MarshalJSONTo/UnmarshalJSONFrom methods.

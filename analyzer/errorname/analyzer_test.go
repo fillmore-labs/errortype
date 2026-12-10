@@ -14,29 +14,25 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package analyzer
+package errorname_test
 
 import (
-	"golang.org/x/tools/go/analysis"
+	"testing"
 
-	"fillmore-labs.com/errortype/internal/naming"
+	"golang.org/x/tools/go/analysis/analysistest"
+
+	. "fillmore-labs.com/errortype/analyzer/errorname"
 )
 
-// New returns a new [analysis.Analyzer] configured for error naming checking.
-func New(opts ...Option) (*analysis.Analyzer, error) {
-	o := naming.DefaultOptions()
-	if err := Join(opts...).Apply(o); err != nil {
-		return nil, err
+func TestAnalyzer(t *testing.T) {
+	t.Parallel()
+
+	testdata := analysistest.TestData()
+
+	a, err := New(WithGenerated(false))
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	a := o.Analyzer(doc)
-
-	return a, nil
+	analysistest.RunWithSuggestedFixes(t, testdata, a)
 }
-
-// Analyzer is a pre-configured *[analysis.Analyzer] for checking error naming conventions.
-var Analyzer = func() *analysis.Analyzer {
-	o := naming.DefaultOptions()
-
-	return o.Analyzer(doc)
-}()

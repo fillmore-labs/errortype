@@ -25,9 +25,9 @@ import (
 	"golang.org/x/tools/go/ast/edge"
 	"golang.org/x/tools/go/ast/inspector"
 
-	"fillmore-labs.com/errortype/internal/astutil"
 	"fillmore-labs.com/errortype/internal/errorconv"
 	"fillmore-labs.com/errortype/internal/errorlike"
+	"fillmore-labs.com/errortype/internal/filemap"
 	"fillmore-labs.com/errortype/internal/naming"
 	"fillmore-labs.com/errortype/internal/naming/rules"
 	"fillmore-labs.com/errortype/internal/settings"
@@ -36,12 +36,12 @@ import (
 // ProcessAST traverses the abstract syntax tree of the package being analyzed.
 // It visits nodes relevant to error usage and dispatches each to its
 // corresponding handler function.
-func (p Pass) ProcessAST(ctx context.Context, in *inspector.Inspector, fileMap astutil.FileMap) error {
+func (p Pass) ProcessAST(ctx context.Context, in *inspector.Inspector, fileMap filemap.Index) error {
 	defer trace.StartRegion(ctx, "AST").End()
 
 	var namingChecker *rules.Checker
 	if p.Has(settings.OptionNaming) {
-		namingChecker = rules.New(p.TypesInfo, fileMap, p.Analyzer.Name)
+		namingChecker = rules.New(p.TypesInfo, fileMap, p.Analyzer.Name, p.IsErrorType)
 	}
 
 	instancesByFile := p.groupInstanceTypeArgs(fileMap)
@@ -136,6 +136,12 @@ func (p Pass) ProcessAST(ctx context.Context, in *inspector.Inspector, fileMap a
 				reg = trace.StartRegion(ctx, "TypeSpec")
 
 				parent := c.Parent()
+
+				// Package level TypeSpec?
+				if _, ok := parent.Parent().Node().(*ast.File); !ok {
+					break
+				}
+
 				declNode := parent.Node()
 
 				decl, ok := declNode.(*ast.GenDecl)
@@ -143,16 +149,13 @@ func (p Pass) ProcessAST(ctx context.Context, in *inspector.Inspector, fileMap a
 					return fmt.Errorf("internal error: unexpected parent of type spec: %#v", declNode)
 				}
 
-				// Package level TypeSpec?
-				if _, ok := parent.Parent().Node().(*ast.File); ok {
-					if namingChecker != nil {
-						// Check naming of error types
-						namingChecker.CheckTypeSpec(n, decl)
-					}
+				if namingChecker != nil {
+					// Check naming of error types
+					namingChecker.CheckTypeSpec(n, decl)
+				}
 
-					if ok && p.Has(settings.OptionNonComparable) {
-						p.handleTypeSpec(fileMap, n, decl)
-					}
+				if p.Has(settings.OptionNonComparable) {
+					p.handleTypeSpec(fileMap, n, decl)
 				}
 
 			case *ast.TypeSwitchStmt:

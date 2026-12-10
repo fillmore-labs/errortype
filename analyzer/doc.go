@@ -22,12 +22,3 @@
 //
 // [errortype command]: https://pkg.go.dev/fillmore-labs.com/errortype
 package analyzer
-
-import _ "embed"
-
-// doc is the analyzer documentation, shown by -help. It is also the documentation
-// of the errortype command; run "go generate" after editing doc.txt.
-//
-//go:generate go tool gendoc -name errortype
-//go:embed doc.txt
-var doc string

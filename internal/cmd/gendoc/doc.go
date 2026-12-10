@@ -18,21 +18,17 @@
 Command gendoc generates the documentation of an analyzer command from the
 analyzer documentation, see [fillmore-labs.com/errortype/internal/gendoc].
 
-It reads doc.txt in the current directory, the analyzer package, and writes
-doc.go of the command in the parent directory. A doc.go that was not generated
-is not overwritten.
+It writes doc.go of the command in the current directory using the named
+analyzer's metadata and flags. A doc.go that was not generated is not
+overwritten.
 
 Usage:
 
 	gendoc -name NAME
 
-Intended to be run via go generate from the analyzer package, next to the
-embedded documentation:
+Intended to be run via go generate from the command package:
 
 	//go:generate go tool gendoc -name errortype
-
-	//go:embed doc.txt
-	var doc string
 
 Check that the generated file is up to date with
 [fillmore-labs.com/errortype/internal/gendoc/gendoctest.CheckUpToDate].

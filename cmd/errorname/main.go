@@ -14,13 +14,24 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package testdata
+package main
 
-import . "errors"
+import (
+	"flag"
 
-// Deprecated: Use [ErrUnsupported2] instead.
-var UnsupportedErr = ErrUnsupported2
+	"golang.org/x/tools/go/analysis/singlechecker"
 
-// "ErrUnsupported2" is brought into file scope by the dot-import of "errors",
-// so the rename moves on to the first free numbered variant.
-var ErrUnsupported2 = New("dot import conflict") // want ` suggestion: "ErrUnsupported2"$`
+	"fillmore-labs.com/errortype/analyzer/errorname"
+)
+
+//go:generate go tool gendoc -name errorname
+
+func main() {
+	a := errorname.Analyzer
+
+	if flag.Lookup("V") == nil {
+		flag.BoolFunc("V", "print version and exit", version)
+	}
+
+	singlechecker.Main(a)
+}

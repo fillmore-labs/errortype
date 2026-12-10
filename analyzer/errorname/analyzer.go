@@ -14,25 +14,34 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package analyzer_test
+package errorname
 
 import (
-	"testing"
+	"fmt"
 
-	. "fillmore-labs.com/errortype/analyzer"
-	"fillmore-labs.com/errortype/internal/gendoc/gendoctest"
+	"golang.org/x/tools/go/analysis"
+
+	"fillmore-labs.com/errortype/internal/naming"
 )
 
-// TestDocUpToDate fails when the generated documentation is out of date; run "go generate".
-func TestDocUpToDate(t *testing.T) {
-	t.Parallel()
+// New returns a new [analysis.Analyzer] configured for error naming checking.
+func New(opts ...Option) (*analysis.Analyzer, error) {
+	o := naming.DefaultOptions()
+	if err := Join(opts...).Apply(o); err != nil {
+		return nil, err
+	}
 
+	a := o.Analyzer()
+
+	return a, nil
+}
+
+// Analyzer is a pre-configured *[analysis.Analyzer] for checking error naming conventions.
+var Analyzer = func() *analysis.Analyzer {
 	a, err := New()
 	if err != nil {
-		t.Fatal(err)
+		panic(fmt.Sprintf("Error configuring errorname analyzer: %v", err))
 	}
 
-	if err := gendoctest.CheckUpToDate(a); err != nil {
-		t.Error(err)
-	}
-}
+	return a
+}()

@@ -35,7 +35,7 @@ var ErrOutOfDate = errors.New(`documentation is out of date, run "go generate"`)
 // CheckUpToDate returns [ErrOutOfDate], including the differences, when the command
 // documentation of the analyzer differs from what [gendoc.Generate] produces.
 //
-// It must be called from a test in the analyzer package.
+// It must be called from a test in the command package.
 func CheckUpToDate(a *analysis.Analyzer) error {
 	want, err := gendoc.Generate(a.Name, a.Doc, &a.Flags)
 	if err != nil {

@@ -14,12 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package analyzer_test
+package main_test
 
 import (
 	"testing"
 
-	. "fillmore-labs.com/errortype/internal/cmd/errorname/analyzer"
+	errortype "fillmore-labs.com/errortype/analyzer"
 	"fillmore-labs.com/errortype/internal/gendoc/gendoctest"
 )
 
@@ -27,12 +27,7 @@ import (
 func TestDocUpToDate(t *testing.T) {
 	t.Parallel()
 
-	a, err := New()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if err := gendoctest.CheckUpToDate(a); err != nil {
+	if err := gendoctest.CheckUpToDate(errortype.Analyzer); err != nil {
 		t.Error(err)
 	}
 }

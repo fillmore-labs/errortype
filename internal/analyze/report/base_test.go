@@ -35,7 +35,7 @@ func checkPackage(tb testing.TB, pkgPath, src string) (*types.Package, ast.Expr)
 
 	fset := token.NewFileSet()
 
-	file, err := parser.ParseFile(fset, "p.go", src, 0)
+	file, err := parser.ParseFile(fset, "p.go", src, parser.SkipObjectResolution)
 	if err != nil {
 		tb.Fatalf("ParseFile(%s): %v", pkgPath, err)
 	}

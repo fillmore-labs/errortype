@@ -79,7 +79,7 @@ func (d dpass) processVarDecls(ctx context.Context, eTypes result.ErrorTypes, he
 	hasUndetermined := heuristicVar && d.ErrorTypes.HasUndeterminedErrors()
 	tracker := assertionTracker{dpass: d}
 
-	for decl, varDecl := range typeutil.AllVarDecls(d.Files) {
+	for varDecl, decl := range typeutil.AllValueDecls(d.Files) {
 		// Handle sentinel errors, e.g., `var ErrSomething = ...` where the type is inferred.
 		if varDecl.Type == nil {
 			if hasUndetermined {

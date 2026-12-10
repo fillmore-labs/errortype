@@ -24,10 +24,17 @@ import (
 	"log"
 	"os"
 
+	"golang.org/x/tools/go/analysis"
+
+	errortype "fillmore-labs.com/errortype/analyzer"
+	"fillmore-labs.com/errortype/analyzer/errorname"
 	"fillmore-labs.com/errortype/internal/gendoc"
-	"fillmore-labs.com/errortype/internal/naming"
-	"fillmore-labs.com/errortype/internal/settings"
 )
+
+var analyzers = []*analysis.Analyzer{
+	errortype.Analyzer,
+	errorname.Analyzer,
+}
 
 func main() {
 	log.SetFlags(0)
@@ -52,19 +59,19 @@ func run(name string) error {
 		return fmt.Errorf("%w: -name is required", errMissingFlag)
 	}
 
-	flags, err := analyzerFlags(name)
-	if err != nil {
-		return err
+	for _, a := range analyzers {
+		if a.Name == name {
+			return writeCommandDoc(a)
+		}
 	}
 
-	doc, err := os.ReadFile(gendoc.SourceFile)
-	if err != nil {
-		return err
-	}
+	return fmt.Errorf("%w %q", errUnknownAnalyzer, name)
+}
 
-	content, err := gendoc.Generate(name, string(doc), flags)
+func writeCommandDoc(a *analysis.Analyzer) error {
+	content, err := gendoc.Generate(a.Name, a.Doc, &a.Flags)
 	if err != nil {
-		return fmt.Errorf("%s: %w", gendoc.SourceFile, err)
+		return fmt.Errorf("%s: %w", a.Name, err)
 	}
 
 	// Don't overwrite files that belong to something else.
@@ -73,25 +80,4 @@ func run(name string) error {
 	}
 
 	return os.WriteFile(gendoc.CommandFile, content, 0o644) //nolint:gosec
-}
-
-// analyzerFlags returns the flags registered by the named analyzer.
-//
-// The flags come from the internal registration, not the analyzer packages,
-// so generation does not depend on the generated doc constant.
-func analyzerFlags(name string) (*flag.FlagSet, error) {
-	fs := flag.NewFlagSet(name, flag.ContinueOnError)
-
-	switch name {
-	case "errortype":
-		settings.DefaultConfig().RegisterFlags(fs)
-
-	case "errorname":
-		naming.DefaultOptions().RegisterFlags(fs)
-
-	default:
-		return nil, fmt.Errorf("%w %q", errUnknownAnalyzer, name)
-	}
-
-	return fs, nil
 }

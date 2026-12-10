@@ -43,11 +43,18 @@ func (e ErrorUsage) ProcessDetectedTypes(eTypes result.ErrorTypes) {
 			usage = SuppressExpected
 
 		default:
-			continue
+			// Keep undecided error types with Usage(0) so IsErrorType
+			// recognizes every detected non-interface error type.
 		}
 
 		e[tn] = usage
 	}
+}
+
+// IsErrorType reports whether tn is a non-interface error type tracked in e.
+func (e ErrorUsage) IsErrorType(tn *types.TypeName) bool {
+	_, ok := e[tn]
+	return ok
 }
 
 // IsValueError returns whether the given type name should be a value error.

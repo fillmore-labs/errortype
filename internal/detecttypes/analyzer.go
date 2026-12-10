@@ -38,12 +38,12 @@ func NewAnalyzer(o *types.Config) *analysis.Analyzer {
 	a := &analysis.Analyzer{
 		Name:             "detecttypes",
 		Doc:              "Determines how error types are used (pointer vs. value) for use by other analyzers.",
-		URL:              "https://pkg.go.dev/fillmore-labs.com/errortype/detect",
+		URL:              "https://pkg.go.dev/fillmore-labs.com/errortype",
 		Run:              func(p *analysis.Pass) (any, error) { return Run(p, o) },
 		RunDespiteErrors: true,
 		Requires:         []*analysis.Analyzer{o.WrapperAnalyzer},
 		ResultType:       reflect.TypeFor[result.Result](),
-		FactTypes:        []analysis.Fact{(*result.ErrorType)(nil)},
+		FactTypes:        []analysis.Fact{(*TypeFact)(nil)},
 	}
 
 	o.RegisterFlags(&a.Flags)

@@ -5,4 +5,4 @@ coverage:
     patch: false
 ignore:
   - '*.go'
-  - 'internal/cmd/errorname/*.go'
+  - 'cmd/errorname/*.go'

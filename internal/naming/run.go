@@ -17,17 +17,23 @@
 package naming
 
 import (
+	"errors"
+	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
 
-	"fillmore-labs.com/errortype/internal/astutil"
+	"fillmore-labs.com/errortype/internal/errorlike"
+	"fillmore-labs.com/errortype/internal/filemap"
 	"fillmore-labs.com/errortype/internal/naming/diagnostic"
 	"fillmore-labs.com/errortype/internal/naming/plan"
 	"fillmore-labs.com/errortype/internal/naming/rules"
 )
+
+// ErrResultMissing is returned when the result from an analyzer is missing.
+var ErrResultMissing = errors.New("analyzer result missing")
 
 // Run flows through three main stages:
 //
@@ -37,18 +43,21 @@ import (
 //     replacement names.
 //   - [diagnostic] emits diagnostics and suggested fixes.
 func (o *Options) Run(pass *analysis.Pass) (any, error) {
-	fset, files := pass.Fset, pass.Files
-	fileMap := astutil.NewFileMap(fset, files)
+	fileMap, ok := pass.ResultOf[filemap.Analyzer].(filemap.Index)
+	if !ok {
+		return nil, fmt.Errorf("%s: %w", filemap.Analyzer.Name, ErrResultMissing)
+	}
+
 	linter := pass.Analyzer.Name
 
-	violations := o.check(pass.TypesInfo, fileMap, files, linter)
+	violations := o.check(pass.TypesInfo, fileMap, pass.Files, linter)
 
-	return nil, ReportViolations(pass, fileMap, violations, o.Message)
+	return nil, ReportViolations(pass, fileMap, violations, diagnostic.DefaultMessage)
 }
 
 // ReportViolations plans conflict-free renames for violations and emits one
 // [analysis.Diagnostic] per rename.
-func ReportViolations(pass *analysis.Pass, fileMap astutil.FileMap, violations []rules.Violation, customMessage diagnostic.MessageFunc) error {
+func ReportViolations(pass *analysis.Pass, fileMap filemap.Index, violations []rules.Violation, makeMessage diagnostic.MessageFunc) error {
 	if len(violations) == 0 {
 		return nil
 	}
@@ -58,7 +67,7 @@ func ReportViolations(pass *analysis.Pass, fileMap astutil.FileMap, violations [
 		return err
 	}
 
-	diagnostic.Report(pass, renames, customMessage)
+	diagnostic.Report(pass, renames, makeMessage)
 
 	return nil
 }
@@ -68,8 +77,8 @@ func ReportViolations(pass *analysis.Pass, fileMap astutil.FileMap, violations [
 // the [error naming] convention. The result is sorted by declaration position.
 //
 // [error naming]: https://go.dev/wiki/Errors#naming
-func (o *Options) check(info *types.Info, fileMap astutil.FileMap, files []*ast.File, linter string) []rules.Violation {
-	checker := rules.New(info, fileMap, linter)
+func (o *Options) check(info *types.Info, fileMap filemap.Index, files []*ast.File, linter string) []rules.Violation {
+	checker := rules.New(info, fileMap, linter, errorlike.IsErrorType)
 
 	// Loop over all files
 	for _, file := range files {
@@ -83,7 +92,7 @@ func (o *Options) check(info *types.Info, fileMap astutil.FileMap, files []*ast.
 		}
 
 		// Skip files with a nolint comment
-		if astutil.HasNoLint(file.Doc, linter) {
+		if filemap.HasNoLint(file.Doc, linter) {
 			continue
 		}
 

@@ -14,20 +14,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package analyzer provides the errorname [golang.org/x/tools/go/analysis.Analyzer],
+// Package errorname provides the errorname [golang.org/x/tools/go/analysis.Analyzer],
 // which checks that error variables begin with "Err" or "err" and structured
 // error types end in "Error", and suggests fixes.
 //
 // See the [errorname command] for details.
 //
-// [errorname command]: https://pkg.go.dev/fillmore-labs.com/errortype/internal/cmd/errorname
-package analyzer
-
-import _ "embed"
-
-// doc is the analyzer documentation, shown by -help. It is also the documentation
-// of the errorname command; run "go generate" after editing doc.txt.
-//
-//go:generate go tool gendoc -name errorname
-//go:embed doc.txt
-var doc string
+// [errorname command]: https://pkg.go.dev/fillmore-labs.com/errortype/cmd/errorname
+package errorname

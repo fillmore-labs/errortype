@@ -17,6 +17,8 @@
 package analyzer
 
 import (
+	"fmt"
+
 	"golang.org/x/tools/go/analysis"
 
 	"fillmore-labs.com/errortype/internal/detecttypes"
@@ -41,7 +43,7 @@ func New(opts ...Option) (*analysis.Analyzer, error) {
 
 	cfg.TypeAnalyzer = detecttypes.NewAnalyzer(&cfg.TypeConfig)
 
-	a := run.NewAnalyzer(cfg, doc)
+	a := run.NewAnalyzer(cfg)
 
 	return a, nil
 }
@@ -50,7 +52,7 @@ func New(opts ...Option) (*analysis.Analyzer, error) {
 var Analyzer = func() *analysis.Analyzer {
 	a, err := New()
 	if err != nil {
-		panic(err)
+		panic(fmt.Sprintf("Error configuring errortype analyzer: %v", err))
 	}
 
 	return a

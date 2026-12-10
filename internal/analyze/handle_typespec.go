@@ -20,11 +20,11 @@ import (
 	"go/ast"
 	"go/types"
 
-	"fillmore-labs.com/errortype/internal/astutil"
+	"fillmore-labs.com/errortype/internal/filemap"
 )
 
 // handleTypeSpec checks for missing Is or Unwrap methods on not strictly comparable value error types.
-func (p Pass) handleTypeSpec(fileMap astutil.FileMap, spec *ast.TypeSpec, decl *ast.GenDecl) {
+func (p Pass) handleTypeSpec(fileMap filemap.Index, spec *ast.TypeSpec, decl *ast.GenDecl) {
 	id := spec.Name
 	if id.Name == "_" {
 		return
@@ -40,7 +40,7 @@ func (p Pass) handleTypeSpec(fileMap astutil.FileMap, spec *ast.TypeSpec, decl *
 		return
 	}
 
-	if _, ok := astutil.CheckTypeSpecComments(fileMap, spec, decl, p.Analyzer.Name); !ok {
+	if _, suppressed := fileMap.CheckSpecComments(spec.Doc, spec.Comment, decl.Doc, id.Pos(), "", p.Analyzer.Name); suppressed {
 		return
 	}
 

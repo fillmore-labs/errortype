@@ -53,17 +53,11 @@ func TestCheckUpToDate(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Chdir(t.TempDir())
 
-			if err := os.Mkdir("analyzer", 0o700); err != nil {
-				t.Fatal(err)
-			}
-
 			if tt.content != "" {
-				if err := os.WriteFile("doc.go", []byte(tt.content), 0o600); err != nil {
+				if err := os.WriteFile(gendoc.CommandFile, []byte(tt.content), 0o600); err != nil {
 					t.Fatal(err)
 				}
 			}
-
-			t.Chdir("analyzer")
 
 			err := CheckUpToDate(a)
 			if !errors.Is(err, tt.wantErr) {

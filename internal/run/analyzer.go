@@ -17,11 +17,13 @@
 package run
 
 import (
+	_ "embed"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
+	"fillmore-labs.com/errortype/internal/filemap"
 	"fillmore-labs.com/errortype/internal/settings"
 )
 
@@ -31,19 +33,21 @@ const (
 	url  = "https://pkg.go.dev/fillmore-labs.com/errortype"
 )
 
-// NewAnalyzer creates an *[analysis.Analyzer] instance for identifying error handling issues,
-// documented by doc.
-func NewAnalyzer(cfg *settings.Config, doc string) *analysis.Analyzer {
+//go:embed doc.txt
+var doc string
+
+// NewAnalyzer creates an *[analysis.Analyzer] instance for identifying error handling issues.
+func NewAnalyzer(cfg *settings.Config) *analysis.Analyzer {
+	if cfg.TypeAnalyzer == nil || cfg.WrapperAnalyzer == nil {
+		panic("requires a type and wrapper analyzer")
+	}
+
 	a := &analysis.Analyzer{
 		Name:     name,
 		Doc:      strings.TrimSpace(doc),
 		URL:      url,
 		Run:      func(p *analysis.Pass) (any, error) { return Run(p, cfg) },
-		Requires: []*analysis.Analyzer{inspect.Analyzer, cfg.TypeAnalyzer, cfg.WrapperAnalyzer},
-	}
-
-	if cfg.TypeAnalyzer == nil || cfg.WrapperAnalyzer == nil {
-		panic("nil")
+		Requires: []*analysis.Analyzer{inspect.Analyzer, cfg.TypeAnalyzer, cfg.WrapperAnalyzer, filemap.Analyzer},
 	}
 
 	cfg.RegisterFlags(&a.Flags)

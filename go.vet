@@ -1,0 +1,1 @@
+enable ./... fillmore-labs.com/errortype/internal/vet.Suite[*]

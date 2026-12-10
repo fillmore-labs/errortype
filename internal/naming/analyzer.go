@@ -17,26 +17,33 @@
 package naming
 
 import (
+	_ "embed"
 	"flag"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
+
+	"fillmore-labs.com/errortype/internal/filemap"
 )
 
 // Documentation constants.
 const (
 	name = "errorname"
-	url  = "https://pkg.go.dev/fillmore-labs.com/errortype/internal/cmd/errorname"
+	url  = "https://pkg.go.dev/fillmore-labs.com/errortype/cmd/errorname"
 )
 
-// Analyzer returns a new [analysis.Analyzer] configured for error naming checking,
-// documented by doc.
-func (o *Options) Analyzer(doc string) *analysis.Analyzer {
+//go:embed doc.txt
+var doc string
+
+// Analyzer returns a new [analysis.Analyzer] configured for error naming checking.
+func (o *Options) Analyzer() *analysis.Analyzer {
 	a := &analysis.Analyzer{
 		Name: name,
 		Doc:  strings.TrimSpace(doc),
 		URL:  url,
 		Run:  o.Run,
+
+		Requires: []*analysis.Analyzer{filemap.Analyzer},
 	}
 
 	o.RegisterFlags(&a.Flags)

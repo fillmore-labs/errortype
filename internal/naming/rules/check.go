@@ -22,26 +22,27 @@ import (
 	"go/types"
 	"slices"
 
-	gotypeutil "golang.org/x/tools/go/types/typeutil"
+	"golang.org/x/tools/go/types/typeutil"
 
-	"fillmore-labs.com/errortype/internal/astutil"
 	"fillmore-labs.com/errortype/internal/errorlike"
+	"fillmore-labs.com/errortype/internal/filemap"
 )
 
 // New returns a new [Checker] instance for analyzing error-related declarations.
-func New(info *types.Info, fileMap astutil.FileMap, linter string) *Checker {
-	return &Checker{info: info, fileMap: fileMap, linter: linter}
+func New(info *types.Info, fileMap filemap.Index, linter string, isErrorType func(*types.TypeName) bool) *Checker {
+	return &Checker{info: info, fileMap: fileMap, linter: linter, isErrorType: isErrorType}
 }
 
 // Checker analyzes Go code for error-typed declarations that violate the [naming conventions].
 //
 // [naming conventions]: https://go.dev/wiki/Errors#naming
 type Checker struct {
-	info       *types.Info
-	fileMap    astutil.FileMap
-	linter     string
-	cache      gotypeutil.Map
-	violations []Violation
+	info        *types.Info
+	fileMap     filemap.Index
+	linter      string
+	isErrorType func(*types.TypeName) bool
+	cache       typeutil.Map
+	violations  []Violation
 }
 
 // Violation represents a found issue in the code: an error-typed declaration
@@ -49,7 +50,7 @@ type Checker struct {
 type Violation struct {
 	Obj        types.Object
 	TypeParams *ast.FieldList
-	DocComment astutil.DocCommentMetadata
+	DocComment DocCommentMetadata
 }
 
 // Violations returns the definitions of
@@ -75,7 +76,7 @@ func (c *Checker) CheckValueSpec(spec *ast.ValueSpec, decl *ast.GenDecl) {
 			continue
 		}
 
-		doc, ok := astutil.CheckValueSpecComments(c.info, c.fileMap, spec, decl, id, c.linter)
+		doc, ok := c.checkValueSpecComments(spec, decl, id)
 		if !ok {
 			continue
 		}
@@ -97,8 +98,11 @@ func (c *Checker) CheckTypeSpec(spec *ast.TypeSpec, decl *ast.GenDecl) {
 		return // should not happen
 	}
 
-	typ := tn.Type()
-	if _, isIface := typ.Underlying().(*types.Interface); isIface {
+	if conformantType(tn) {
+		return
+	}
+
+	if _, isIface := tn.Type().Underlying().(*types.Interface); isIface {
 		// We could check for `-er` here, following https://go.dev/doc/effective_go#interface-names
 		//
 		// But there is `-able`, and natural equivalents like timeout / temporary:
@@ -108,12 +112,11 @@ func (c *Checker) CheckTypeSpec(spec *ast.TypeSpec, decl *ast.GenDecl) {
 		return
 	}
 
-	// type definitions could have a value or pointer receiver
-	if !errorlike.ErrorMethod.HasMethod(typ, true) || conformantType(tn) {
+	if !c.isErrorType(tn) {
 		return
 	}
 
-	doc, ok := astutil.CheckTypeSpecComments(c.fileMap, spec, decl, c.linter)
+	doc, ok := c.checkTypeSpecComments(spec, decl)
 	if !ok {
 		return
 	}
@@ -136,5 +139,5 @@ func (c *Checker) isNonConformantValue(id *ast.Ident) (types.Object, bool) {
 		return nil, false // should not happen
 	}
 
-	return def, errorlike.ImplementsCached(&c.cache, def.Type()) && !conformantVar(def)
+	return def, !conformantVar(def) && errorlike.ImplementsCached(&c.cache, def.Type())
 }

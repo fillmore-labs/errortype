@@ -39,7 +39,7 @@ func (d dpass) createResult(ctx context.Context, eTypes result.ErrorTypes, local
 		if d.inCurrentPkg(tn) {
 			// Export this information as a fact when the type is defined in the current package.
 			// These facts can then be consumed by analyzers running on packages dependent on this one.
-			d.ExportObjectFact(tn, errorType.Fact())
+			d.ExportObjectFact(tn, toFact(errorType))
 		}
 
 		// Record the current package's determined type in the result.
@@ -89,7 +89,7 @@ func (d dpass) extractFacts() result.ErrorTypes {
 	eTypes := make(result.ErrorTypes)
 
 	for _, fact := range d.AllObjectFacts() {
-		f, ok := fact.Fact.(*result.ErrorType)
+		f, ok := fromFact(fact.Fact)
 		if !ok {
 			continue
 		}
@@ -99,7 +99,7 @@ func (d dpass) extractFacts() result.ErrorTypes {
 			continue
 		}
 
-		eTypes[tn] = *f
+		eTypes[tn] = f
 	}
 
 	return eTypes

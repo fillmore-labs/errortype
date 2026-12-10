@@ -29,21 +29,18 @@ import (
 	"fillmore-labs.com/errortype/internal/typeutil"
 )
 
-var (
-	resultType = reflect.TypeFor[result.Result]()
-	factTypes  = []analysis.Fact{(*result.ErrorFunc)(nil)}
-)
+var resultType = reflect.TypeFor[result.Result]()
 
 func extractFacts(pass *analysis.Pass) result.ErrorFuncs {
 	eFuncs := make(result.ErrorFuncs)
 
 	for _, fact := range pass.AllObjectFacts() {
-		f, ok := fact.Fact.(*result.ErrorFunc)
+		f, ok := fromFact(fact.Fact)
 		if !ok {
 			continue
 		}
 
-		eFuncs[fact.Object] = *f
+		eFuncs[fact.Object] = f
 	}
 
 	return eFuncs
@@ -58,7 +55,7 @@ func (w wrapperType) cmp(o wrapperType) int {
 	return w.Compare(o.LocalFunc)
 }
 
-// logResults logs the properties and the determined error type for each type in the PropertyMap.
+// logResults logs the error functions of the current package.
 func (d dpass) logResults(_ context.Context, logger *log.Logger) {
 	pkgPath := typeutil.PkgPath(d.Fset, d.Pkg, d.Files)
 

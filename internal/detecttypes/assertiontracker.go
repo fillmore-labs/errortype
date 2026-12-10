@@ -114,8 +114,8 @@ func declProperty(ptr bool) properties.ErrorProperty {
 }
 
 func (t *assertionTracker) handleExternalDirective(tn *types.TypeName, expr ast.Expr, ptr bool, dirName string) {
-	var dirType result.ErrorType
-	if err := dirType.UnmarshalText([]byte(dirName)); err != nil {
+	dirType, err := result.ParseErrorType(dirName)
+	if err != nil {
 		t.addIssue(result.UnknownDirective{
 			Expr:      expr,
 			Directive: dirName,

@@ -51,23 +51,31 @@ func (e ErrorType) String() string {
 // configurableTypes are the error types that can be configured as explicit overrides.
 var configurableTypes = [...]ErrorType{Pointer, Value, Suppress}
 
-// UnmarshalText implements [encoding.TextUnmarshaler].
-//
-// It accepts only override kinds that can be configured: "pointer", "value" and "suppress".
-func (e *ErrorType) UnmarshalText(text []byte) error {
-	s := string(text)
-
+// ParseErrorType accepts only override kinds that can be configured: "pointer", "value" or "suppress".
+func ParseErrorType(s string) (ErrorType, error) {
 	for _, t := range configurableTypes {
 		if s != errorTypes[t] {
 			continue
 		}
 
-		*e = t
-
-		return nil
+		return t, nil
 	}
 
-	return fmt.Errorf(`unknown override kind %q, expected "pointer", "value" or "suppress"`, s)
+	return Undecided, fmt.Errorf(`unknown override kind %q, expected "pointer", "value" or "suppress"`, s)
+}
+
+// UnmarshalText implements [encoding.TextUnmarshaler].
+//
+// It accepts only override kinds that can be configured: "pointer", "value" and "suppress".
+func (e *ErrorType) UnmarshalText(text []byte) error {
+	t, err := ParseErrorType(string(text))
+	if err != nil {
+		return err
+	}
+
+	*e = t
+
+	return nil
 }
 
 // MarshalText implements [encoding.TextMarshaler].
@@ -92,13 +100,3 @@ type SerializationError ErrorType
 func (e SerializationError) Error() string {
 	return "cannot serialize " + ErrorType(e).String()
 }
-
-// AFact makes *ErrorType satisfy the [analysis.Fact] interface.
-// [analysis.Fact]s must be pointers to be exported as a fact.
-func (*ErrorType) AFact() {}
-
-// Fact returns an [analysis.Fact], avoiding allocation.
-func (e ErrorType) Fact() *ErrorType { return &typeFacts[e] }
-
-// typeFacts is an array that avoids allocating facts.
-var typeFacts = [...]ErrorType{Undecided, Pointer, Value, Suppress}

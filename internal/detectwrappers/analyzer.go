@@ -22,18 +22,17 @@ import (
 	"fillmore-labs.com/errortype/internal/settings/wrappers"
 )
 
-// NewAnalyzer creates a detectwrappers *[analysis.NewAnalyzer].
-// It detects wrapper function to provide
-// this information to other analyzers in the toolchain.
+// NewAnalyzer creates a detectwrappers *[analysis.Analyzer].
+// It detects wrappers of error functions for use by other analyzers.
 func NewAnalyzer(o *wrappers.Config) *analysis.Analyzer {
 	a := &analysis.Analyzer{
 		Name:             "detectwrappers",
-		Doc:              "Determines how error types are used (pointer vs. value) for use by other analyzers.",
-		URL:              "https://pkg.go.dev/fillmore-labs.com/errortype/detect",
+		Doc:              "Detects wrappers of errors.Is, errors.As, errors.AsType and fmt.Errorf for use by other analyzers.",
+		URL:              "https://pkg.go.dev/fillmore-labs.com/errortype",
 		Run:              func(p *analysis.Pass) (any, error) { return Run(o, p) },
 		RunDespiteErrors: true,
 		ResultType:       resultType,
-		FactTypes:        factTypes,
+		FactTypes:        []analysis.Fact{(*WrapperFact)(nil)},
 	}
 
 	o.RegisterFlags(&a.Flags)

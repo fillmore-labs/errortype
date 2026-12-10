@@ -46,7 +46,7 @@ type wrappersOption struct {
 }
 
 func (o wrappersOption) Apply(cfg *settings.Config) error {
-	wrappers, err := parseNames[result.WrapperType, qualname.Func](o.wrappers, parseWrapperType)
+	wrappers, err := parseNames[result.WrapperType, qualname.Func](o.wrappers, result.ParseWrapperType)
 	if err != nil {
 		return fmt.Errorf("wrappers: %w", err)
 	}
@@ -54,13 +54,6 @@ func (o wrappersOption) Apply(cfg *settings.Config) error {
 	cfg.WrapperConfig.AddWrappers(wrappers)
 
 	return nil
-}
-
-func parseWrapperType(kind string) (result.WrapperType, error) {
-	var w result.WrapperType
-	err := w.UnmarshalText([]byte(kind))
-
-	return w, err
 }
 
 func (o wrappersOption) LogAttr() slog.Attr {

@@ -51,18 +51,18 @@ func (e ErrorFuncs) IsAsTypeTarget(obj types.Object, index int) bool {
 // method-expression receiver shifts. It returns false when the wrapper has no
 // source argument (such as [FuncAssert]) or args has too few elements (e.g., a
 // multi-valued call argument).
-func (w ErrorFunc) SourceArg(args []ast.Expr, methodExpr bool) (ast.Expr, bool) {
-	return argAt(args, w.Source, methodExpr)
+func (e ErrorFunc) SourceArg(args []ast.Expr, methodExpr bool) (ast.Expr, bool) {
+	return argAt(args, e.Source, methodExpr)
 }
 
 // TargetArg returns the target value argument expression from args, accounting
 // for method-expression receiver shifts. It returns false for wrappers whose
 // target is a type parameter ([WrapperAsType], [FuncAssert]) or when args has
 // too few elements.
-func (w ErrorFunc) TargetArg(args []ast.Expr, methodExpr bool) (ast.Expr, bool) {
-	switch w.Type {
+func (e ErrorFunc) TargetArg(args []ast.Expr, methodExpr bool) (ast.Expr, bool) {
+	switch e.Type {
 	case WrapperIs, WrapperAs, WrapperErrorf, FuncIsType, FuncEqual:
-		return argAt(args, w.Target, methodExpr)
+		return argAt(args, e.Target, methodExpr)
 
 	default:
 		return nil, false
@@ -73,12 +73,12 @@ func (w ErrorFunc) TargetArg(args []ast.Expr, methodExpr bool) (ast.Expr, bool) 
 // for variadic wrappers ([WrapperErrorf]), accounting for method-expression
 // receiver shifts. It returns nil if the wrapper is not variadic or has no
 // target operands.
-func (w ErrorFunc) TargetArgs(args []ast.Expr, methodExpr bool) []ast.Expr {
-	if w.Type != WrapperErrorf || w.Target < 0 {
+func (e ErrorFunc) TargetArgs(args []ast.Expr, methodExpr bool) []ast.Expr {
+	if e.Type != WrapperErrorf || e.Target < 0 {
 		return nil
 	}
 
-	i := int(w.Target)
+	i := int(e.Target)
 	if methodExpr {
 		i++
 	}
@@ -92,23 +92,23 @@ func (w ErrorFunc) TargetArgs(args []ast.Expr, methodExpr bool) []ast.Expr {
 
 // TargetTypeArg returns the target type argument for generic wrappers
 // ([WrapperAsType], [FuncAssert]) from info.Instances.
-func (w ErrorFunc) TargetTypeArg(info *types.Info, ident *ast.Ident) (types.Type, bool) {
-	switch w.Type {
+func (e ErrorFunc) TargetTypeArg(info *types.Info, ident *ast.Ident) (types.Type, bool) {
+	switch e.Type {
 	case WrapperAsType, FuncAssert:
 	default:
 		return nil, false
 	}
 
-	if w.Target < 0 {
+	if e.Target < 0 {
 		return nil, false
 	}
 
 	instance, ok := info.Instances[ident]
-	if !ok || int(w.Target) >= instance.TypeArgs.Len() {
+	if !ok || int(e.Target) >= instance.TypeArgs.Len() {
 		return nil, false
 	}
 
-	return instance.TypeArgs.At(int(w.Target)), true
+	return instance.TypeArgs.At(int(e.Target)), true
 }
 
 // TargetType extracts the target error type checked by a call to this wrapper:
@@ -118,10 +118,10 @@ func (w ErrorFunc) TargetTypeArg(info *types.Info, ident *ast.Ident) (types.Type
 //
 // It returns false for wrappers without a target error type ([WrapperErrorf],
 // [FuncIsType], [FuncEqual]) or if the target cannot be resolved.
-func (w ErrorFunc) TargetType(info *types.Info, fun typeutil.ResolvedFunc, args []ast.Expr) (types.Type, bool) {
-	switch w.Type {
+func (e ErrorFunc) TargetType(info *types.Info, fun typeutil.ResolvedFunc, args []ast.Expr) (types.Type, bool) {
+	switch e.Type {
 	case WrapperIs:
-		arg, ok := w.TargetArg(args, fun.MethodExpr)
+		arg, ok := e.TargetArg(args, fun.MethodExpr)
 		if !ok {
 			return nil, false
 		}
@@ -134,7 +134,7 @@ func (w ErrorFunc) TargetType(info *types.Info, fun typeutil.ResolvedFunc, args 
 		return tv.Type, true
 
 	case WrapperAs:
-		arg, ok := w.TargetArg(args, fun.MethodExpr)
+		arg, ok := e.TargetArg(args, fun.MethodExpr)
 		if !ok {
 			return nil, false
 		}
@@ -152,7 +152,7 @@ func (w ErrorFunc) TargetType(info *types.Info, fun typeutil.ResolvedFunc, args 
 		return ptr.Elem(), true
 
 	case WrapperAsType, FuncAssert:
-		return w.TargetTypeArg(info, fun.Ident)
+		return e.TargetTypeArg(info, fun.Ident)
 
 	default:
 		return nil, false

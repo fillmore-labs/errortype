@@ -74,7 +74,7 @@ func TestWrapperType_MarshalText(t *testing.T) {
 		}
 
 		if want := i.String(); string(got) != want {
-			t.Errorf("UnmarshalText(%d) got = %s, want %s", i, string(got), want)
+			t.Errorf("MarshalText(%d) got = %s, want %s", i, string(got), want)
 		}
 	}
 }

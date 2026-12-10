@@ -17,6 +17,8 @@
 package analyzer
 
 import (
+	"fmt"
+
 	"golang.org/x/tools/go/analysis"
 
 	"fillmore-labs.com/errortype/internal/detecttypes"
@@ -46,12 +48,16 @@ func New(opts ...Option) (*analysis.Analyzer, error) {
 	return a, nil
 }
 
-// Analyzer is a pre-configured *[analysis.Analyzer] for detecting and enforcing consistent error type usage in Go programs.
-var Analyzer = func() *analysis.Analyzer {
-	a, err := New()
+// Must creates a new instance of the errortype analyzer with [New].
+// It panics on configuration errors.
+func Must(opts ...Option) *analysis.Analyzer {
+	a, err := New(opts...)
 	if err != nil {
-		panic(err)
+		panic(fmt.Sprintf("Error configuring errortype analyzer: %v", err))
 	}
 
 	return a
-}()
+}
+
+// Analyzer is a pre-configured *[analysis.Analyzer] for detecting and enforcing consistent error type usage in Go programs.
+var Analyzer = Must()

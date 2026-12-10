@@ -28,11 +28,8 @@ type ErrorFunc struct {
 	Target int8 // Index of the target argument (Is/As) or type parameter (AsType)
 }
 
-// AFact makes *ErrorFunc satisfy the [analysis.Fact] interface.
-func (*ErrorFunc) AFact() {}
-
-func (w ErrorFunc) String() string {
-	return fmt.Sprintf("%s(%d, %d)", w.Type, w.Source, w.Target)
+func (e ErrorFunc) String() string {
+	return fmt.Sprintf("%s(%d, %d)", e.Type, e.Source, e.Target)
 }
 
 // WrapperType identifies the type of error wrapper function.
@@ -74,27 +71,33 @@ func (w WrapperType) String() string {
 }
 
 // configurableTypes are the wrapper types that can be configured as explicit wrappers.
-// The text form is only used in configuration, so [WrapperType.UnmarshalText] accepts
-// just these. Expand this list deliberately; every entry becomes part of the configuration format.
 var configurableTypes = [...]WrapperType{WrapperIs, WrapperAs, WrapperAsType, WrapperErrorf}
 
-// UnmarshalText implements [encoding.TextUnmarshaler].
-//
-// It accepts only wrapper types that can be configured: "is", "as", "astype" and "errorf".
-func (w *WrapperType) UnmarshalText(text []byte) error {
-	s := string(text)
-
+// ParseWrapperType accepts only wrapper types that can be configured: "is", "as", "astype" and "errorf".
+func ParseWrapperType(s string) (WrapperType, error) {
 	for _, t := range configurableTypes {
 		if s != wrapperTypes[t] {
 			continue
 		}
 
-		*w = t
-
-		return nil
+		return t, nil
 	}
 
-	return fmt.Errorf(`unknown wrapper type: %q, expected "is", "as", "astype" or "errorf"`, s)
+	return WrapperUnknown, fmt.Errorf(`unknown wrapper type %q, expected "is", "as", "astype" or "errorf"`, s)
+}
+
+// UnmarshalText implements [encoding.TextUnmarshaler].
+//
+// It accepts only wrapper types that can be configured: "is", "as", "astype" and "errorf".
+func (w *WrapperType) UnmarshalText(text []byte) error {
+	t, err := ParseWrapperType(string(text))
+	if err != nil {
+		return err
+	}
+
+	*w = t
+
+	return nil
 }
 
 // MarshalText implements [encoding.TextMarshaler].

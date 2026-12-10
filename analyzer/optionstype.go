@@ -47,7 +47,7 @@ type overridesOption struct {
 }
 
 func (o overridesOption) Apply(cfg *settings.Config) error {
-	overrides, err := parseNames[result.ErrorType, qualname.Type](o.overrides, parseOverrideKind)
+	overrides, err := parseNames[result.ErrorType, qualname.Type](o.overrides, result.ParseErrorType)
 	if err != nil {
 		return fmt.Errorf("overrides: %w", err)
 	}
@@ -55,13 +55,6 @@ func (o overridesOption) Apply(cfg *settings.Config) error {
 	cfg.TypeConfig.AddOverrides(overrides)
 
 	return nil
-}
-
-func parseOverrideKind(kind string) (result.ErrorType, error) {
-	var e result.ErrorType
-	err := e.UnmarshalText([]byte(kind))
-
-	return e, err
 }
 
 func (o overridesOption) LogAttr() slog.Attr {

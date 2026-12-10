@@ -1,11 +1,11 @@
 # errortype
 
 [![Go Reference](https://pkg.go.dev/badge/fillmore-labs.com/errortype.svg)](https://pkg.go.dev/fillmore-labs.com/errortype)
-[![Test](https://github.com/fillmore-labs/errortype/actions/workflows/test.yaml/badge.svg?branch=main)](https://github.com/fillmore-labs/errortype/actions/workflows/test.yaml?query=branch%3Amain)
-[![CodeQL](https://github.com/fillmore-labs/errortype/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/fillmore-labs/errortype/actions/workflows/github-code-scanning/codeql?query=branch%3Amain)
-[![Coverage](https://codecov.io/gh/fillmore-labs/errortype/branch/main/graph/badge.svg?token=MMLHL14ZP6)](https://codecov.io/gh/fillmore-labs/errortype)
-[![Codeberg Action](https://codeberg.org/fillmore-labs/errortype/badges/workflows/test.yaml/badge.svg?branch=main&label=%E2%9B%B0%20Codeberg)](https://codeberg.org/fillmore-labs/errortype/actions?workflow=test.yaml)
-[![Codeberg CI](https://ci.codeberg.org/api/badges/15305/status.svg?branch=main)](https://ci.codeberg.org/repos/15305/branches/main)
+[![Test](https://github.com/fillmore-labs/errortype/actions/workflows/test.yaml/badge.svg?branch=dev)](https://github.com/fillmore-labs/errortype/actions/workflows/test.yaml?query=branch%3Adev)
+[![CodeQL](https://github.com/fillmore-labs/errortype/actions/workflows/github-code-scanning/codeql/badge.svg?branch=dev)](https://github.com/fillmore-labs/errortype/actions/workflows/github-code-scanning/codeql?query=branch%3Adev)
+[![Coverage](https://codecov.io/gh/fillmore-labs/errortype/branch/dev/graph/badge.svg?token=MMLHL14ZP6)](https://codecov.io/gh/fillmore-labs/errortype)
+[![Codeberg Action](https://codeberg.org/fillmore-labs/errortype/badges/workflows/test.yaml/badge.svg?branch=dev&label=%E2%9B%B0%20Codeberg)](https://codeberg.org/fillmore-labs/errortype/actions?workflow=test.yaml)
+[![Codeberg CI](https://ci.codeberg.org/api/badges/15305/status.svg?branch=dev)](https://ci.codeberg.org/repos/15305/branches/dev)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://www.apache.org/licenses/LICENSE-2.0)
 
 `errortype` is a static analysis tool with four kinds of checks:
@@ -31,6 +31,8 @@ before you commit or in CI. See [Related Tools](#related-tools).
 ## Getting Started
 
 ### Installation
+
+`errortype` needs Go 1.18 or later on `PATH` to analyze code, installing with `go install` needs 1.26 or later.
 
 #### Go
 
@@ -683,7 +685,7 @@ Run `errortype` in CI with `errortype-action`:
 ```yaml
 - uses: actions/setup-go@v7
   with:
-    go-version-file: go.mod
+    go-version: stable
 - uses: fillmore-labs/errortype-action@v1
 ```
 
@@ -692,6 +694,24 @@ downloads the latest prebuilt release binary, picks up `.errortype.yaml`, and re
 annotations on GitHub (or source snippets with carets on Forgejo). It also supports advisory `-recommended` warnings;
 see the action's README ([GitHub](https://github.com/fillmore-labs/errortype-action#readme) /
 [Codeberg](https://codeberg.org/fillmore-labs/errortype-action#readme)) for all inputs and examples.
+
+### `vetconfig`
+
+For [`vetconfig`](https://pkg.go.dev/fillmore-labs.com/vetconfig), simply add to your `vetconfig.yaml`:
+
+```yaml
+---
+analyzers:
+  errortype:
+    pkg: fillmore-labs.com/errortype/analyzer
+    settings:
+      # recommended: true
+      naming: true
+      legacy: true
+      non-comparable: true
+```
+
+the `settings:` mirror the [configuration file](#configuration-file) settings, the constructor is autodetected.
 
 ### `golangci-lint` Module Plugin
 
@@ -707,7 +727,7 @@ destination: .
 plugins:
   - module: fillmore-labs.com/errortype
     import: fillmore-labs.com/errortype/gclplugin
-    version: v0.0.13
+    version: v0.0.14
 ```
 
 Run `golangci-lint custom` to build a custom executable. Configure in `.golangci.yaml`:

@@ -135,9 +135,12 @@ func TestSpec_Decode_Invalid(t *testing.T) {
 		yaml string
 	}{
 		{name: "unknown field", yaml: "namming: true\n"},
-		{name: "inconsistent under overrides", yaml: "overrides:\n  inconsistent:\n    - a.Err\n"},
 		{name: "invalid override type", yaml: "overrides:\n  pointer:\n    - a.\n"},
-		{name: "invalid wrapper type", yaml: "wrappers:\n  unknown:\n    - a.Fn\n"},
+		{name: "unknown override kind", yaml: "overrides:\n  inconsistent:\n    - a.Err\n"},
+		{name: "override kind not configurable", yaml: "overrides:\n  undecided:\n    - a.Err\n"},
+		{name: "unknown wrapper kind", yaml: "wrappers:\n  iss:\n    - a.Fn\n"},
+		{name: "wrapper kind not configurable", yaml: "wrappers:\n  unwrap:\n    - a.Fn\n"},
+		{name: "unknown kind without entries", yaml: "overrides:\n  pointers: []\n"},
 	}
 
 	for _, tt := range tests {

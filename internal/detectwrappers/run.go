@@ -28,40 +28,34 @@ import (
 	"fillmore-labs.com/errortype/internal/typeutil"
 )
 
-// Run is the main function for the detecttypes analyzer.
+// Run is the main function for the detectwrappers analyzer.
 //
-// It inspects type, function, and variable declarations to infer whether an error type
-// is intended to be used as a pointer or a value, including handling
-// local and usage overrides.
-//
-// It then exports the determined properties as facts for downstream packages and
-// returns a result containing all relevant properties for the current analysis pass.
+// It classifies the error functions of the current package, exports them as facts for
+// downstream packages and returns a [result.Result] that also includes the error
+// functions of dependencies.
 func Run(o *wrappers.Config, pass *analysis.Pass) (any, error) {
 	ctx := context.Background()
 
-	ctx, task := trace.NewTask(ctx, "detecttypes")
+	ctx, task := trace.NewTask(ctx, "detectwrappers")
 	defer task.End()
 
 	if trace.IsEnabled() {
 		trace.Log(ctx, "pkg", typeutil.PkgPath(pass.Fset, pass.Pkg, pass.Files))
 	}
 
-	// Add types from dependencies (via facts).
+	// Add error functions from dependencies (via facts).
 	errorFuncs := extractFacts(pass)
 
 	p := newPass(pass, errorFuncs)
 
 	debug := o.Trace != nil && o.Trace.MatchString(pass.Pkg.Path())
 
-	// Detect error wrappers in the current package.
+	// Detect error wrappers in the current package and export them as facts.
 	p.processWrappers(ctx, o.WrapperOverrides, debug)
 
 	if debug {
 		p.logResults(ctx, log.Default())
 	}
 
-	// Export determined properties for types in the current package as facts for downstream packages.
-	// Create and return a result containing all determined properties for the current analysis pass,
-	// including those from dependencies (facts), the current package, and local overrides.
 	return result.New(p.ErrorFuncs), nil
 }

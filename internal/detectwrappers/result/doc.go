@@ -14,6 +14,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package result defines the types used to represent error type usage patterns
-// detected during static analysis.
+// Package result defines the types used to represent error functions, such as [errors.Is]
+// and its wrappers, and to find the arguments of calls to them.
 package result

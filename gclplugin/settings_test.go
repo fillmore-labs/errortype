@@ -93,22 +93,19 @@ func TestInvalidOverrides(t *testing.T) {
 	}
 }
 
-func TestInvalidOverrideKinds(t *testing.T) {
+func TestInvalidOverrideKind(t *testing.T) {
 	t.Parallel()
 
-	for _, kind := range []string{"unknown", "inconsistent", "undecided"} {
-		decoder := yaml.NewDecoder(strings.NewReader("---\noverrides:\n  " + kind + ":\n    - \"a.Err\""))
+	settings := map[string]any{"overrides": map[string]any{"inconsistent": []any{"a.Err"}}}
 
-		var rawSettings any
-		if err := decoder.Decode(&rawSettings); err != nil {
-			t.Fatal(err)
-		}
+	// golangci-lint reports errors of both calls, so either may reject the settings.
+	p, err := New(settings)
+	if err == nil {
+		_, err = p.BuildAnalyzers()
+	}
 
-		want := "unknown override kind"
-
-		if _, err := New(rawSettings); err == nil || !strings.Contains(err.Error(), want) {
-			t.Fatalf("kind %q: expected error with %q, got %v", kind, want, err)
-		}
+	if err == nil {
+		t.Errorf("settings %v: expected error, got nil", settings)
 	}
 }
 

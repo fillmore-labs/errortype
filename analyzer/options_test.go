@@ -18,6 +18,7 @@ package analyzer_test
 
 import (
 	"log/slog"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -126,12 +127,12 @@ func TestInvalidNames(t *testing.T) {
 		{
 			name:   "wrapper kind",
 			option: WithWrappers(map[string][]string{"iss": {"a.IsError"}}),
-			want:   `unknown wrapper type: "iss"`,
+			want:   `unknown wrapper type "iss"`,
 		},
 		{
 			name:   "wrapper kind not configurable",
 			option: WithWrappers(map[string][]string{"unwrap": {"a.Unwrap"}}),
-			want:   `unknown wrapper type: "unwrap"`,
+			want:   `unknown wrapper type "unwrap"`,
 		},
 		{
 			name:   "wrapper function",
@@ -142,6 +143,11 @@ func TestInvalidNames(t *testing.T) {
 			name:   "config unknown field",
 			option: WithConfig(strings.NewReader("unknown: true\n")),
 			want:   "unknown field",
+		},
+		{
+			name:   "config file override kind",
+			option: WithOverrideFile(filepath.Join("testdata", "invalid-kind.yaml")),
+			want:   "invalid-kind.yaml",
 		},
 	}
 
